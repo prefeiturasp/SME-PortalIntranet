@@ -185,7 +185,13 @@ function retorna_lista_cortesias_html($post_id, $data, $unica = false, $sancao =
     if(!empty($resultados)):
     ?>
         <div class="conteudo-lista" data-data="<?= esc_attr($data); ?>" data-tipo="<?= $premio; ?>">
-            <div class="row fixar-btn">
+            
+            <div class="col-lg-6 float-lg-left px-0 d-flex justify-content-center align-items-center">
+                <i class="fa fa-user-circle fa-2x" aria-hidden="true"></i>
+                <?php exibir_seletor_responsavel_entrega_sessao( $post_id, $data ); ?>
+            </div>
+
+            <div class="row fixar-btn col-lg-6 ml-lg-auto mr-lg-0 px-0">
                 <div class="col accordion-buttons">
                     <div class="text-right">
                         <button data-data="<?= esc_attr($data); ?>" class="btn btn-notificar-sorteados" disabled>
@@ -207,6 +213,30 @@ function retorna_lista_cortesias_html($post_id, $data, $unica = false, $sancao =
                                 </button>
                             </div>
                             <div class="modal-body">
+
+                                <div class="mb-3">
+                                    <div class="d-flex align-items-center">
+                                        <input
+                                            type="checkbox"
+                                            name="responsavel-entrega"
+                                            value="1"
+                                            id="check-responsavel-entrega-<?= $post_id; ?>-<?= esc_attr($dataConf); ?>"
+                                            class="my-0"
+                                            disabled
+                                        >
+                                        <label for="check-responsavel-entrega-<?= $post_id; ?>-<?= esc_attr($dataConf); ?>" class="my-0 ml-2 text-muted">
+                                            <strong><i class="fa fa-picture-o" aria-hidden="true"></i> Incluir foto do responsável</strong>
+                                            <i
+                                                class="fa fa-info-circle text-primary"
+                                                aria-hidden="true"
+                                                data-toggle="tooltip"
+                                                data-placement="top"
+                                                title="Ao marcar esta opção, a foto do responsável pela entrega será incluída nas instruções enviadas por e-mail aos participantes."
+                                                >
+                                            </i>
+                                        </label>
+                                    </div>
+                                </div>
 
                                 <div class="editorEmail" data-name="conteudo_email" id="<?= $linha['id']; ?>"></div>
   
