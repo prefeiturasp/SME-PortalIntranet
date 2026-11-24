@@ -107,7 +107,7 @@ function salvar_responsavel_entrega_sessao() {
     $post_id = absint( $_POST['post_id'] ?? 0 );
     check_ajax_referer( 'responsavel_entrega_' . $post_id );
 
-    $post_types_permitidos = ['post'];
+    $post_types_permitidos = ['post', 'cortesias'];
 
     if ( !in_array( get_post_type( $post_id ), $post_types_permitidos ) || !current_user_can( 'edit_post', $post_id ) ) {
         wp_send_json_error( [ 'message' => 'Sem permissão para realizar esta ação.' ], 403 );
