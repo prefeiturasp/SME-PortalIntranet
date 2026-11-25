@@ -1852,6 +1852,11 @@ function obter_proxima_data_sorteio( $post_id, $semana = true ) {
 		$evento_datas = get_field( 'evento_premios', $post_id );
 	}
    
+    // O ACF pode retornar um valor escalar quando o repetidor não está disponível.
+    $evento_datas = is_array( $evento_datas ) ? array_filter( $evento_datas, function( $item ) {
+        return is_array( $item ) && isset( $item['data_sorteio'] ) && is_string( $item['data_sorteio'] ) && '' !== $item['data_sorteio'];
+    } ) : [];
+
     if ( $evento_datas && $tipo_evento != 'periodo' ) {
 
 		$datas_futuras = array_filter( $evento_datas, function( $item ) use ( $hoje ) {
@@ -1865,7 +1870,7 @@ function obter_proxima_data_sorteio( $post_id, $semana = true ) {
 		return !empty( $datas_futuras ) ? formatar_data_por_extenso( str_replace( '-', '', $datas_futuras[0]['data_sorteio'] ), false, $semana ) : null;
     }
 	
-	if ( $data_sorteio = get_field( 'data_sorteio', $post_id ) ) {
+	if ( is_string( $data_sorteio = get_field( 'data_sorteio', $post_id ) ) && '' !== $data_sorteio ) {
 
 		return  formatar_data_por_extenso(  str_replace( '-', '', $data_sorteio ), false, $semana );
 	}
@@ -1873,7 +1878,9 @@ function obter_proxima_data_sorteio( $post_id, $semana = true ) {
 	if ( $tipo_evento === 'periodo' ) {
 		$info_periodo_evento = get_field( 'evento_periodo', $post_id );
 
-		return formatar_data_por_extenso( str_replace( '-', '', $info_periodo_evento['data_sorteio'] ), false, $semana );
+		if ( is_array( $info_periodo_evento ) && isset( $info_periodo_evento['data_sorteio'] ) && is_string( $info_periodo_evento['data_sorteio'] ) && '' !== $info_periodo_evento['data_sorteio'] ) {
+			return formatar_data_por_extenso( str_replace( '-', '', $info_periodo_evento['data_sorteio'] ), false, $semana );
+		}
 	}
 
 	return null;
@@ -1888,6 +1895,11 @@ function obter_ultima_data_sorteio( $post_id, $semana = true ) {
 		$evento_datas = get_field( 'evento_premios', $post_id );
 	}
 
+    // O ACF pode retornar um valor escalar quando o repetidor não está disponível.
+    $evento_datas = is_array( $evento_datas ) ? array_filter( $evento_datas, function( $item ) {
+        return is_array( $item ) && isset( $item['data_sorteio'] ) && is_string( $item['data_sorteio'] ) && '' !== $item['data_sorteio'];
+    } ) : [];
+
     if ( $evento_datas && $tipo_evento != 'periodo' ) {
         
 		usort( $evento_datas, function( $a, $b ) {
@@ -1897,7 +1909,7 @@ function obter_ultima_data_sorteio( $post_id, $semana = true ) {
     	return !empty( $evento_datas ) ? formatar_data_por_extenso( str_replace( '-', '', $evento_datas[0]['data_sorteio'] ), false, $semana ) : null;
     }
 
-	if ( $data_sorteio = get_field( 'data_sorteio', $post_id ) ) {
+	if ( is_string( $data_sorteio = get_field( 'data_sorteio', $post_id ) ) && '' !== $data_sorteio ) {
 
 		return formatar_data_por_extenso( str_replace( '-', '', $data_sorteio ), false, $semana );
 	}
@@ -1905,7 +1917,9 @@ function obter_ultima_data_sorteio( $post_id, $semana = true ) {
 	if ( $tipo_evento === 'periodo' ) {
 		$info_periodo_evento = get_field( 'evento_periodo', $post_id );
 
-		return formatar_data_por_extenso( str_replace( '-', '', $info_periodo_evento['data_sorteio'] ), false, $semana );
+		if ( is_array( $info_periodo_evento ) && isset( $info_periodo_evento['data_sorteio'] ) && is_string( $info_periodo_evento['data_sorteio'] ) && '' !== $info_periodo_evento['data_sorteio'] ) {
+			return formatar_data_por_extenso( str_replace( '-', '', $info_periodo_evento['data_sorteio'] ), false, $semana );
+		}
 	}
 
 	return null;
@@ -2135,6 +2149,32 @@ function handle_enviar_instrucoes() {
 	$enviar_dados_responsavel = boolval($_POST['enviar_dados_responsavel']) ?? false;
 	$responsavel_entrega = $enviar_dados_responsavel ? obter_responsavel_entrega_sessao( $post_id, $data ) : null;
 
+	$anexos_responsavel = [];
+
+	if( $enviar_dados_responsavel && $responsavel_entrega ) {
+		$conteudo_email .= '<strong>Responsável pela entrega:</strong><br>';
+
+		$foto = $responsavel_entrega['foto'] ?? [];
+		$foto_id = is_array( $foto ) ? (int) ( $foto['ID'] ?? $foto['id'] ?? 0 ) : 0;
+		if ( $foto_id ) {
+			$foto_original = wp_get_original_image_path( $foto_id );
+			if ( $foto_original && is_file( $foto_original ) && is_readable( $foto_original ) ) {
+				$anexos_responsavel[] = $foto_original;
+			}
+		}
+		$foto_url = is_array( $foto ) ? ( $foto['sizes']['thumbnail'] ?? '' ) : '';
+		$nome = $responsavel_entrega['nome'] ?? '';
+
+		$conteudo_email .= '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin-top:12px;"><tr>';
+		if ( $foto_url ) {
+			$conteudo_email .= '<td width="100" valign="middle" style="width:100px;vertical-align:middle;">';
+			$conteudo_email .= '<img src="' . $foto_url . '" alt="' . esc_attr( $nome ) . '" width="100" height="100" style="display:block;width:100px;height:100px;border:0;">';
+			$conteudo_email .= '</td>';
+		}
+		$conteudo_email .= '<td valign="middle" style="vertical-align:middle;font-size:18px;line-height:26px;padding-left:' . ( $foto_url ? '16px' : '0' ) . ';">' . esc_html( $nome ) . '</td>';
+		$conteudo_email .= '</tr></table>';
+	}
+
 	$anexo = '';
 	$tipo_post = get_post_type_label( $post_id );
 	$tipo_evento = get_field( 'tipo_evento', $post_id );
@@ -2181,7 +2221,7 @@ function handle_enviar_instrucoes() {
 					$post_id, 
 					'instrucoes', 
 					$conteudo_email,
-					$anexo
+					array_merge( $anexos_responsavel, $anexo ? [ $anexo ] : [] )
 				);
 
 			}
@@ -2195,14 +2235,11 @@ function handle_enviar_instrucoes() {
 		$emailEnvio = get_field('email_copia','conf-rodape');
 		$conteudo_envio = '<stron>Evento: ' . $titulo . ' - Post ID: ' . $post_id . '</strong><br><br>' . $conteudo_email;
 
-		if($anexo){
-			wp_mail($emailEnvio, $assunto, $conteudo_envio, $headers, array($anexo));
-		} else {
-			wp_mail($emailEnvio, $assunto, $conteudo_envio, $headers);
-		}
+		$anexos = array_merge( $anexos_responsavel, $anexo ? [ $anexo ] : [] );
+		wp_mail( $emailEnvio, $assunto, $conteudo_envio, $headers, $anexos );
 
 		if ( !empty( $participantes ) && !empty( $conteudo_email ) ) {
-			registrar_historico_envio_email( $post_id, $conteudo_email, $participantes, $anexo );
+			registrar_historico_envio_email( $post_id, $conteudo_email, $participantes, $anexo, $anexos_responsavel[0] ?? null );
 		}
 		
         wp_send_json_success([
@@ -2409,13 +2446,13 @@ function handle_enviar_instrucoes() {
 					$item['post_id'], 
 					$item['tipoEmail'], 
 					$conteudo_email,
-					$anexo
+					array_merge( $anexos_responsavel, $anexo ? [ $anexo ] : [] )
 				);				
 			}			
 		}
 
 		if ( !empty( $arrEmails ) && !empty( $conteudo_email ) ) {
-			registrar_historico_envio_email( $post_id, $conteudo_email, wp_list_pluck( $arrEmails, 'id' ) );
+			registrar_historico_envio_email( $post_id, $conteudo_email, wp_list_pluck( $arrEmails, 'id' ), null, $anexos_responsavel[0] ?? null );
 		}
 
 		$titulo = get_the_title( $post_id );
@@ -2426,11 +2463,8 @@ function handle_enviar_instrucoes() {
 		$emailEnvio = get_field('email_copia','conf-rodape');
 		$conteudo_envio = '<stron>Evento: ' . $titulo . ' - Post ID: ' . $post_id . '</strong><br><br>' . $conteudo_email;
 
-		if($anexo){
-			wp_mail($emailEnvio, $assunto, $conteudo_envio, $headers, array($anexo));
-		} else {
-			wp_mail($emailEnvio, $assunto, $conteudo_envio, $headers);
-		}
+		$anexos = array_merge( $anexos_responsavel, $anexo ? [ $anexo ] : [] );
+		wp_mail( $emailEnvio, $assunto, $conteudo_envio, $headers, $anexos );
 
 		wp_send_json_success([
 			'msg' => 'Instruções enviadas para todos na data ' . $data_mysql,
@@ -2639,6 +2673,7 @@ function exibir_historico_envio_emails_callback() {
 			e.post_id,
 			e.mensagem,
 			e.anexo,
+			e.anexo_responsavel,
 			e.data_envio,
 
 			d.id AS destinatario_id,
@@ -2705,6 +2740,7 @@ function exibir_historico_envio_emails_callback() {
 					'post_id'       => $row['post_id'],
 					'mensagem'      => $row['mensagem'],
 					'anexo'			=> $row['anexo'],
+					'anexo_responsavel' => $row['anexo_responsavel'] ?? null,
 					'data_envio'    => $row['data_envio'],
 					'destinatarios' => []
 				];
@@ -2743,10 +2779,11 @@ function exibir_historico_envio_emails_callback() {
  * @param int    $post_id      O ID do post (evento) relacionado ao envio.
  * @param string $mensagem     O conteúdo do e-mail que foi enviado.
  * @param string $anexo        O caminho do arquivo anexado.
+ * @param string $anexo_responsavel Caminho da foto original, copiada sem mover a mídia.
  * @param array  $destinatarios_ids Array com os IDs de inscrição dos destinatários.
  * @return int|false O ID do registro de envio em caso de sucesso, ou false em caso de falha.
  */
-function registrar_historico_envio_email( int $post_id, string $mensagem, array $destinatarios_ids, ?string $anexo = null ) {
+function registrar_historico_envio_email( int $post_id, string $mensagem, array $destinatarios_ids, ?string $anexo = null, ?string $anexo_responsavel = null ) {
     global $wpdb;
 
     $user_id = get_current_user_id();
@@ -2770,6 +2807,21 @@ function registrar_historico_envio_email( int $post_id, string $mensagem, array 
 		rename( $anexo, $destino );
 	}
 
+	// Arquiva uma cópia independente da foto; o original da biblioteca é preservado.
+	$destino_responsavel = null;
+	if ( $anexo_responsavel ) {
+		$uploads = wp_upload_dir();
+		$dir_responsavel = $uploads['basedir'] . "/historico-envios/{$post_id}/responsavel/" . wp_generate_uuid4();
+		if ( empty( $uploads['error'] ) && is_file( $anexo_responsavel ) && is_readable( $anexo_responsavel ) && wp_mkdir_p( $dir_responsavel ) ) {
+			$copia_responsavel = $dir_responsavel . '/' . wp_unique_filename( $dir_responsavel, basename( $anexo_responsavel ) );
+			if ( copy( $anexo_responsavel, $copia_responsavel ) ) {
+				$destino_responsavel = $copia_responsavel;
+			}
+		}
+		if ( ! $destino_responsavel ) {
+			error_log( 'Falha ao copiar a foto do responsável para o histórico de envio.' );
+		}
+	}
 	$tipo_post = get_post_type_label( $post_id );
     $tabela_envios = $wpdb->prefix . 'historico_envios';
     $tabela_destinatarios = $wpdb->prefix . 'historico_envios_destinatarios';
@@ -2783,9 +2835,10 @@ function registrar_historico_envio_email( int $post_id, string $mensagem, array 
             'post_id'		=> $post_id,
             'mensagem'		=> $mensagem,
 			'anexo'			=> ( $anexo && !empty( $anexo ) ) ? $destino : null,
+			'anexo_responsavel' => $destino_responsavel,
             'data_envio' => obter_data_com_timezone( 'Y-m-d H:i:s', 'America/Sao_Paulo' ),
         ],
-        [ '%d', '%d', '%s', '%s', '%s' ]
+        [ '%d', '%d', '%s', '%s', '%s', '%s' ]
     );
 
     $envio_id = $wpdb->insert_id;

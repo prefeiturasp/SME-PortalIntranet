@@ -695,7 +695,7 @@ class Envia_Emails_Sorteio_SME {
         }
     }
 
-    public function sme_send_mail( string $email_principal, ?string $email_secundario, string $assunto, string $tema_email, ?string $anexo = null ) {
+    public function sme_send_mail( string $email_principal, ?string $email_secundario, string $assunto, string $tema_email, $anexo = null ) {
         
         // Define o cabeçalho para e-mail HTML
         $headers = array('Content-Type: text/html; charset=UTF-8');
@@ -707,7 +707,7 @@ class Envia_Emails_Sorteio_SME {
         }
 
         if ( $anexo ) {
-            return wp_mail( $destinatarios, $assunto, $tema_email, $headers, array( $anexo ) );
+            return wp_mail( $destinatarios, $assunto, $tema_email, $headers, (array) $anexo );
         } else {
             return wp_mail( $destinatarios, $assunto, $tema_email, $headers );
         }
