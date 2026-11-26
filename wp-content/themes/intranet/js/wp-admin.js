@@ -80,19 +80,7 @@ function getDeltaPadrao() {
         { insert: "🎉 Parabéns! Você foi sorteado e tem a presença confirmada!\n" },
         { insert: "[Cole aqui as informações do evento: O que é, Data, Tipo de Evento, Duração, Classificação Indicativa, Local, Endereço]\n\n" },
         { insert: "✏️ Atente-se para as instruções:\n" },
-        { insert: "[Digite aqui as instruções específicas sobre o uso do ingresso, documentos obrigatórios etc.]\n\n" },
-        { insert: "_____________\n" },
-        { insert: "Sua avaliação é importante, o parceiro gosta de saber! Interaja:\n" },
-        { insert: "- Enviando WhatsApp: (11) 3396-1162\n" },
-        { insert: "- Mandando e-mail para " },
-        {
-            insert: "intranet.beneficios@sme.prefeitura.sp.gov.br",
-            attributes: { link: "mailto:intranet.beneficios@sme.prefeitura.sp.gov.br" }
-        },
-        { insert: "\n" },
-        { insert: "- Comentando na página do sorteio\n" },
-        { insert: "\n" },
-        { insert: "Nosso atendimento é realizado em horário comercial, de segunda a sexta-feira. As mensagens recebidas fora desse período serão respondidas no próximo dia útil.\n\n" },
+        { insert: "[Digite aqui as instruções específicas sobre o uso do ingresso, documentos obrigatórios etc.]\n\n" },        
     ];
 }
 
@@ -102,18 +90,6 @@ function getDeltaCortesias() {
         { insert: "[Cole aqui os detalhes da ação: descrição, data/período, tema (se houver), local/endereço ou orientações de retirada - conforme o tipo de evento]\n\n" },
         { insert: "✏️ Atente-se para as instruções:\n" },
         { insert: "[Digite aqui as instruções específicas: uso do benefício, retirada, documentos obrigatórios, prazos ou demais orientações]\n\n" },
-        { insert: "_____________\n\n" },
-        { insert: "Sua avaliação é importante, o parceiro gosta de saber! Interaja:\n" },
-        { insert: "- Enviando WhatsApp: (11) 3396-1162\n" },
-        { insert: "- Mandando e-mail para " },
-        {
-            insert: "intranet.beneficios@sme.prefeitura.sp.gov.br",
-            attributes: { link: "mailto:intranet.beneficios@sme.prefeitura.sp.gov.br" }
-        },
-        { insert: "\n" },
-        { insert: "- Comentando na página do sorteio\n" },
-        { insert: "\n" },
-        { insert: "Nosso atendimento é realizado em horário comercial, de segunda a sexta-feira. As mensagens recebidas fora desse período serão respondidas no próximo dia útil.\n\n" },
     ];
 }
 
