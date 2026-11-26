@@ -22,22 +22,10 @@ ln -s /var/www/html/plugins-privados/envia-email-sme /var/www/html/wp-content/pl
 ln -s /var/www/html/plugins-privados/taxonomy-order /var/www/html/wp-content/plugins/taxonomy-order
 ln -s /var/www/html/plugins-privados/email-admin-oportunidades /var/www/html/wp-content/plugins/email-admin-oportunidades
 
-addpath () {
-  x="$1"
-  IFS=:
-  set -- $PATH
-  IFS=
-  while test "$#" -gt 0 ; do
-    if test "$1" = "$x" ; then
-      return
-    fi
-    shift
-  done
-  PATH="${x}:$PATH"
-}
-
-if test -z "$PATH" ; then
-  PATH=/bin
+# Mesmo comportamento do entrypoint oficial da imagem php:*-apache
+# first arg is `-f` or `--some-option`
+if [ "${1#-}" != "$1" ]; then
+  set -- apache2-foreground "$@"
 fi
 
 addpath /bin
