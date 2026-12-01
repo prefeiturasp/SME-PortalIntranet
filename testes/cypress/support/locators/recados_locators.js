@@ -49,3 +49,19 @@ export class Editar_Recados_Localizadores {
 	mensagem = () => '#message'
 	link_lixeira = () => '#delete-action a'
 }
+
+export class Novo_Item_Recados_Localizadores extends Editar_Recados_Localizadores {
+	campo_resumo = () => '#excerpt'
+	categorias_marcadas = () => '#categorias-destaquechecklist input[type="checkbox"]:checked'
+	itens_tags = () => '#tags-destaque .tagchecklist > li'
+	botao_remover_tag = () => 'button.ntdelbutton'
+	texto_acessivel = () => '.screen-reader-text'
+	link_imagem_destacada = () => '#set-post-thumbnail'
+	id_imagem_destacada = () => '#_thumbnail_id'
+	imagem_destacada = () => '#postimagediv img'
+	modal_midia = () => '.media-modal:visible'
+	aba_upload = () => '.media-modal:visible #menu-item-upload'
+	campo_upload = () => '.media-modal:visible input[type="file"]'
+	midia_por_id = (id) => `.media-modal:visible .attachment[data-id="${id}"]`
+	botao_definir_imagem = () => '.media-modal:visible .media-button-select'
+}
