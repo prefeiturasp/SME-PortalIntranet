@@ -5613,6 +5613,7 @@ function obter_data_com_timezone( $formato = 'd/m/Y H:i:s', $timezone = 'UTC' ) 
 //############################### FUNÇÕES DO SORTEIO ##############################//
 //#################################################################################//
 include_once get_template_directory() . '/includes/sorteio/funcoes/sorteioCtrl.php';
+include_once get_template_directory() . '/includes/sorteio/funcoes/responsaveis-entrega.php';
 //#################################################################################//
 
 // Adicionar checkbox "Fixar no topo" editor de posts do CPT 'noticia'
@@ -10123,4 +10124,306 @@ function ordenar_eventos_por_responsavel( array $itens ) {
     });
 
     return $itens;
+}
+
+// Valida se a data exibida pertence ao "Tipo de uso" atual do Sorteio (Calendário dos sorteios)
+function validar_data_sorteio_por_tipo( $post_id, $hoje ) {
+    $tipo_evento = get_field( 'tipo_evento', $post_id );
+
+    if ( $tipo_evento === 'data' ) {
+        if ( !have_rows( 'evento_datas', $post_id ) ) {
+            return false;
+        }
+
+        while ( have_rows( 'evento_datas', $post_id ) ) {
+            the_row();
+
+            if ( get_sub_field( 'data_sorteio', false ) == $hoje ) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    if ( $tipo_evento === 'premio' ) {
+        if ( !have_rows( 'evento_premios', $post_id ) ) {
+            return false;
+        }
+
+        while ( have_rows( 'evento_premios', $post_id ) ) {
+            the_row();
+
+            if ( get_sub_field( 'data_sorteio', false ) == $hoje ) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    if ( $tipo_evento === 'periodo' ) {
+        return get_field( 'evento_periodo_data_sorteio', $post_id, false ) == $hoje;
+    }
+
+    // Estrutura antiga
+    return get_field( 'data_sorteio', $post_id ) == $hoje;
+}
+
+// Valida se a data exibida pertence ao "Tipo de uso" atual da Ordem de inscrição (Calendário dos sorteios)
+function validar_data_cortesia_por_tipo( $post_id, $hoje ) {
+    $tipo_evento = get_field( 'tipo_evento', $post_id );
+
+    if ( $tipo_evento === 'data' ) {
+        if ( !have_rows( 'evento_datas', $post_id ) ) {
+            return false;
+        }
+
+        while ( have_rows( 'evento_datas', $post_id ) ) {
+            the_row();
+
+            if ( get_sub_field( 'encerramento_inscricoes', false ) == $hoje ) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    if ( $tipo_evento === 'premio' ) {
+        if ( !have_rows( 'evento_premios', $post_id ) ) {
+            return false;
+        }
+
+        while ( have_rows( 'evento_premios', $post_id ) ) {
+            the_row();
+
+            if ( get_sub_field( 'encerramento_inscricoes', false ) == $hoje ) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    if ( $tipo_evento === 'periodo' ) {
+        return get_field( 'evento_periodo_encerramento_inscricoes', $post_id, false ) == $hoje;
+    }
+
+}
+
+add_action( 'admin_footer-post.php', 'recolher_paineis_admin' );
+add_action( 'admin_footer-post-new.php', 'recolher_paineis_admin' );
+function recolher_paineis_admin() {
+
+    $screen = get_current_screen();
+    $post_types = ['post', 'cortesias'];
+
+    if ( !$screen || !in_array( $screen->post_type, $post_types, true ) ) {
+        return;
+    }
+
+    ?>
+    <script>
+        jQuery(function ($) {
+
+            /*
+            * Inicia a página com todos os metaboxes fechados
+            * Remove a classe "closed" apenas do metabox com as ações de publicação.
+            */
+            $('#poststuff .postbox').addClass('closed');
+            $('#poststuff #submitdiv.postbox').removeClass('closed');
+
+            const storageKey = 'estado_envio_instrucoes';
+            const dados = sessionStorage.getItem(storageKey);
+            const retorno = JSON.parse(dados);
+
+            if (retorno) {
+                $(`#${retorno.collapse}`).closest('.postbox.acf-postbox').removeClass('closed');
+                sessionStorage.removeItem(storageKey);
+            }
+
+            const confirmacaoStorageKey = 'estado_envio_confirmacoes';
+            const dadosConfirmacao = sessionStorage.getItem(confirmacaoStorageKey);
+            const retornoConfirmacao = JSON.parse(dadosConfirmacao);
+
+            if (retornoConfirmacao) {
+                $(`#${retornoConfirmacao.metabox}`).removeClass('closed');
+                sessionStorage.removeItem(confirmacaoStorageKey);
+            }
+
+            $(document).on('postbox-toggled', function (evento, metabox) {
+
+                const $metabox = $(metabox);
+
+                if ($metabox.hasClass('closed')) {
+                    return;
+                }
+
+                // Identifica a coluna do metabox aberto
+                const $coluna = $metabox.closest('.meta-box-sortables');
+
+                // Fecha os demais metaboxes da mesma coluna
+                $coluna.children('.postbox').not($metabox).each(function () {
+
+                    const $outroMetabox = $(this);
+
+                    if (!$outroMetabox.hasClass('closed')) {
+                        $outroMetabox.find('> .postbox-header .handlediv').trigger('click');
+                    }
+
+                });
+
+            });
+
+            function bloquear_movimentacao_metaboxes() {
+
+                // Desabilita o arrastar e soltar
+                $('#poststuff .meta-box-sortables').each(function () {
+
+                    if ($(this).data('ui-sortable')) {
+                        $(this).sortable('disable');
+                    }
+
+                });
+
+                $('#poststuff .postbox .handle-order-higher, #poststuff .postbox .handle-order-lower').remove();
+                $('#poststuff .postbox .hndle, #poststuff .postbox .postbox-header').css('cursor', 'default');
+            }
+
+            $(window).on('load', bloquear_movimentacao_metaboxes);
+            
+        });
+    </script>
+    <?php
+}
+
+add_filter( 'get_user_option_meta-box-order_post', 'definir_ordem_metaboxes_sorteios' );
+function definir_ordem_metaboxes_sorteios( $ordem ) {
+
+    global $post;
+
+    $informacoes_internas = obter_id_metabox_por_campo( 'campo_de_informacoes', $post->ID );
+    $regras_informacoes = obter_id_metabox_por_campo( 'regras_info', $post->ID );
+    $informacoes_evento = obter_id_metabox_por_campo( 'tipo_evento', $post->ID );
+    $lista_sorteados = obter_id_metabox_por_campo( 'lista_sorteados', $post->ID );
+    $lista_inscritos = obter_id_metabox_por_campo( 'participantes_inscritos_no_sorteio', $post->ID );
+    $historico_emails = obter_id_metabox_por_campo( 'historico_emails_enviados', $post->ID );
+    $confirmacao = obter_id_metabox_por_campo( 'confirm_presen', $post->ID );
+    $responsavel = obter_id_metabox_por_campo( 'responsavel_noticia', $post->ID );
+    $exibir_portal = obter_id_metabox_por_campo( 'exibir_portal', $post->ID );
+
+    return [
+        'normal' => implode(',', [
+            $informacoes_internas,  //Informações internas
+            $regras_informacoes,    //Regras e informações importantes
+            $informacoes_evento,    //Informações do evento e do sorteio
+            $lista_sorteados,       //Lista de participantes sorteados
+            $lista_inscritos,       //Lista de participantes inscritos
+            $historico_emails,      //Histórico de e-mails
+            'authordiv',
+            'revisionsdiv',
+            'commentsdiv'
+        ]),
+        'side'     => implode( ',', [
+            'submitdiv',    //Publicar
+            $confirmacao,
+            $responsavel,
+            $exibir_portal,
+            'postimagediv'  //Imagem destacada,
+        ]),
+        'advanced' => '',
+    ];
+}
+
+add_action( 'add_meta_boxes_post', 'remover_metaboxes_sorteios', 99 );
+add_action( 'add_meta_boxes_cortesias', 'remover_metaboxes_sorteios', 99 );
+function remover_metaboxes_sorteios( $post ) {
+
+    remove_meta_box( 'postexcerpt', $post->post_type, 'normal' );
+    remove_meta_box( 'trackbacksdiv', $post->post_type, 'normal' );
+    remove_meta_box( 'commentstatusdiv', $post->post_type, 'normal' );
+    remove_meta_box( 'slugdiv', $post->post_type, 'normal' );
+    remove_meta_box( 'categorydiv', $post->post_type, 'side' );
+    remove_meta_box( 'tagsdiv-post_tag', $post->post_type, 'side' );
+}
+
+add_filter( 'get_user_option_meta-box-order_cortesias', 'definir_ordem_metaboxes_cortesias' );
+function definir_ordem_metaboxes_cortesias( $ordem ) {
+
+    global $post;
+
+    $informacoes_internas = obter_id_metabox_por_campo( 'campo_de_informacoes', $post->ID );
+    $regras_informacoes = obter_id_metabox_por_campo( 'regras_informacoes_evento', $post->ID );
+    $informacoes_evento = obter_id_metabox_por_campo( 'tipo_evento', $post->ID );
+    $participantes_inscritos = obter_id_metabox_por_campo( 'participantes_inscritos_no_sorteio', $post->ID );
+    $historico_emails = obter_id_metabox_por_campo( 'tabela_historico_envios', $post->ID );
+    $confirmacao = obter_id_metabox_por_campo( 'confirm_presen', $post->ID );
+    $responsavel = obter_id_metabox_por_campo( 'responsavel_noticia', $post->ID );
+    $exibir_portal = obter_id_metabox_por_campo( 'exibir_portal', $post->ID );
+
+    return [
+        'normal' => implode(',', [
+            $informacoes_internas,
+            $regras_informacoes,
+            $informacoes_evento,
+            $participantes_inscritos,
+            $historico_emails,
+            'authordiv',
+            'revisionsdiv',
+            'commentsdiv'
+        ]),
+        'side'     => implode( ',', [
+            'submitdiv',    //Publicar
+            $confirmacao,
+            $responsavel,
+            $exibir_portal,
+            'postimagediv'  //Imagem destacada,
+        ]),
+        'advanced' => '',
+    ];
+}
+
+//Pega o ID do grupo de campos com base em um dos campos internos
+function obter_id_metabox_por_campo( $nome, $post_id ) {
+    static $mapas = [];
+
+    if ( !function_exists( 'acf_get_field_groups' ) ) {
+        return null;
+    }
+
+    if ( !isset( $mapas[$post_id] ) ) {
+        $mapas[$post_id] = [];
+
+        foreach ( acf_get_field_groups( ['post_id' => $post_id] ) as $grupo ) {
+            foreach ( acf_get_fields( $grupo ) ?: [] as $campo ) {
+                $mapas[$post_id][$campo['name']] = 'acf-' . $grupo['key'];
+            }
+        }
+    }
+
+    return $mapas[ $post_id ][ $nome ] ?? null;
+}
+
+// Atribui a categoria padrão automaticamente durante criacao do sorteio.
+add_action( 'wp_after_insert_post', 'atribuir_categoria_padrao_sorteio', 10, 3 );
+function atribuir_categoria_padrao_sorteio( $post_id, $post, $update ) {
+
+    if ( $update || $post->post_type != 'post' ) {
+        return;
+    }
+
+    $categoria = get_term_by( 'slug', 'sorteios', 'category' );
+
+    if ( !$categoria ) {
+        return;
+    }
+
+    wp_set_post_categories( $post_id, [ (int) $categoria->term_id ], true );
+}
+
+// Oculta apenas o submenu de categorias dos sorteios.
+add_action( 'admin_menu', 'ocultar_submenu_categorias_sorteios', 999 );
+function ocultar_submenu_categorias_sorteios() {
+    remove_submenu_page( 'edit.php', 'edit-tags.php?taxonomy=category' );
 }

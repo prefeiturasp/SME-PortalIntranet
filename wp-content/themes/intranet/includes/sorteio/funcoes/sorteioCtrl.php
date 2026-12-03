@@ -29,6 +29,7 @@ if (is_user_logged_in()){
     add_shortcode('exibe_tab_participantes_sorteio', 'exibeTabParticipantesSorteio');
     add_shortcode('exibe_tab_historico_emails_enviados', 'exibe_historico_emails_enviados');
     add_shortcode('listar_participantes_sorteados', 'exibir_lista_sorteados_por_data');
+	add_shortcode('resorteio_shortcode', 'renderizar_bloco_resorteio');
     add_shortcode('exibe_btn_sortear', 'exibir_btn_sortear');
 
     add_action('admin_enqueue_scripts', 'scripts_exportacao_inscritos_admin');
@@ -78,23 +79,28 @@ function sortear_numeros($arrayNumeros){//** OK */
 	return $arrayNumeros[$indiceAleatorio];
 }
 
-function retornaNumerosSemRepetir($arrDados, $qtdSorteio){//** OK */
-	$arrNumeros = [];
-		$i = 0;
-		foreach($arrDados as $item){
-			$arrNumeros[$i] = $item['id'];
-			$i++;
-		}
-
-		$numSorteados = [];
-		while(count($numSorteados) < $qtdSorteio){
-			$numSort = sortear_numeros($arrNumeros);
-			if (!in_array($numSort, $numSorteados)) { 
-				array_push($numSorteados, $numSort);
-			}
-		}
-
-		return $numSorteados;
+/** Seleciona IDs unicos com Fisher-Yates parcial, sem tentativas repetidas. */
+function retornaNumerosSemRepetir( $arrDados, $qtdSorteio ) {
+    $ids = [];
+    foreach ( $arrDados as $item ) {
+        $id = isset( $item['id'] ) ? (int) $item['id'] : 0;
+        if ( $id > 0 ) {
+            $ids[$id] = $id;
+        }
+    }
+    $ids = array_values( $ids );
+    $total = count( $ids );
+    $quantidade = filter_var( $qtdSorteio, FILTER_VALIDATE_INT );
+    if ( false === $quantidade || $quantidade < 1 || $quantidade > $total ) {
+        return new WP_Error( 'quantidade_sorteio_invalida', 'A quantidade deve ser maior que zero e não pode exceder o número de inscrições únicas válidas.' );
+    }
+    for ( $i = 0; $i < $quantidade; $i++ ) {
+        $indice = random_int( $i, $total - 1 );
+        $temporario = $ids[$i];
+        $ids[$i] = $ids[$indice];
+        $ids[$indice] = $temporario;
+    }
+    return array_slice( $ids, 0, $quantidade );
 }
 
 function retorna_lista_sorteados_html($post_id, $data, $unica = false, $sancao = false, $participante = '', $responsavel = '', $premio = '') {//** OK */
@@ -105,15 +111,12 @@ function retorna_lista_sorteados_html($post_id, $data, $unica = false, $sancao =
 	$escondePresenca = '';
 	$tipo_evento = get_field('tipo_evento', $post_id);
 	
-    $tabela =  'int_inscricoes';
+    $tabela =  $wpdb->prefix . 'inscricoes';
 	if($unica){
-		$resultados = $wpdb->get_results(
-			"SELECT * FROM $tabela 
-			WHERE post_id = $post_id AND sorteado = 1 
+		$resultados = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $tabela
+			WHERE post_id = %d AND sorteado = 1
 			ORDER BY data_hora_sorteado
-			ASC", 
-			ARRAY_A 
-		);
+			ASC", $post_id ), ARRAY_A );
 	} else {
 		if($sancao){
 
@@ -140,13 +143,10 @@ function retorna_lista_sorteados_html($post_id, $data, $unica = false, $sancao =
 			$resultados = $wpdb->get_results( $wpdb->prepare($sql, $params), ARRAY_A );
 
 		} else {
-			$resultados = $wpdb->get_results(
-				"SELECT * FROM $tabela 
-				WHERE post_id = $post_id AND sorteado = 1 AND data_sorteada = '$data'
+			$resultados = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $tabela
+				WHERE post_id = %d AND sorteado = 1 AND data_sorteada = %s
 				ORDER BY data_hora_sorteado
-				ASC", 
-				ARRAY_A 
-			);
+				ASC", $post_id, $data ), ARRAY_A );
 		}
 	}
 
@@ -244,7 +244,7 @@ function retorna_lista_sorteados_html($post_id, $data, $unica = false, $sancao =
 
 		$tipo_contato = $linha['tipo_contato'];
 
-		// $resHistorico = $wpdb->get_results("SELECT historico_emails FROM $tabela WHERE id = $id AND post_id = $post_id", ARRAY_A);
+		// Historico de emails disponivel em $linha['historico_emails'].
 		$arrHistorico = json_decode($linha['historico_emails']);
 
 		$arrHistorico->vencedor->enviado == '1' ? $esconde = '' : $esconde = 'hidden';
@@ -325,6 +325,16 @@ function retorna_lista_sorteados_html($post_id, $data, $unica = false, $sancao =
 	$html = str_replace('{POST-ID}',   $post_id,        $html);
 	$html = str_replace('{RESPONSAVEL}',   $responsavel,        $html);
 
+	//Seletor com a opções de responsáveis pela entrega dos ingressos/prêmios
+	$seletor_responsavel = '';
+
+	ob_start();
+	exibir_seletor_responsavel_entrega_sessao( $post_id, $data );
+	$seletor_responsavel = ob_get_clean();
+	
+	$html = str_replace( '{SELETOR-RESPONSAVEL-ENTREGA}', $seletor_responsavel, $html );
+
+
 	return $html;
 	
 }
@@ -372,15 +382,22 @@ function exibir_lista_sorteados_por_data ($post_id = null) {//** OK */
 		$unica = true;
     }
 
+	$exibeNaPagina = get_post_meta($post_id, 'exibe_resultado_pagina', true);
+	if ($exibeNaPagina == '1') {
+		$exibeNaPagina = 'checked';
+	} else {
+		$exibeNaPagina = '';
+	}
+
 	if (!empty($datas)) {
 		$args = [
 			'post_id' => $post_id,
 			'datas' => $datas,
 			'unica' => $unica,
 			'tipo_evento' => $tipo_evento,
+			'exibe_resultado' => $exibeNaPagina
 		];
 
-		echo "<div class='acf-label'><label>Lista de Participantes Sorteados:</label></div>";
 		echo '<div class="row">';
 			echo '<div class="col text-right">';
 				echo '<button type="button" class="btn btn-outline-success btn-sm mb-3" id="exportar-sorteados" data-post-id="' . $post_id . '" data-responsavel="' . $responsavel . '">Baixar relatório de sorteados</button>';
@@ -389,14 +406,27 @@ function exibir_lista_sorteados_por_data ($post_id = null) {//** OK */
 
 		get_template_part( '/includes/sorteio/template-parts/lista-participantes-sorteados-container', null, $args );		
 	}
+}
 
-	$exibeNaPagina = get_post_meta($post_id, 'exibe_resultado_pagina', true);
-	if ($exibeNaPagina == '1') {
-		$exibeNaPagina = 'checked';
-	} else {
-		$exibeNaPagina = '';
+function renderizar_bloco_resorteio($post_id = null) {
+	if (!$post_id) {
+		$post_id = get_the_id();
 	}
 
+	$tipo_evento = get_field('tipo_evento', $post_id);
+	$tipo_evento = ( is_array( $tipo_evento ) && !empty( $tipo_evento ) ) ? $tipo_evento[0] : $tipo_evento;
+
+	if ( $tipo_evento == 'premio' ) {
+		$datas = get_field('evento_premios', $post_id);
+	} elseif ( $tipo_evento == 'data' ) {
+		$datas = get_field('evento_datas', $post_id);
+	} else {
+		$datas = [];
+	}
+
+	if(!$datas){
+        $datas[]['data'] = get_field('data_sorteio', $post_id);
+    }
 
 	$output = '';
 	if ( $tipo_evento === 'periodo' ) {
@@ -701,151 +731,186 @@ function processa_ajax_sortear(){//** OK */
 			$data_formatada = date( 'Y-m-d H:i:s', strtotime( $data_selecionada_sorteio ) );
 		}
 
-		$tabela =  'int_inscricoes';
-		$sql = $wpdb->prepare("
-			SELECT i.*
-			FROM $wpdb->evento_inscricoes i
-			INNER JOIN $wpdb->evento_inscricao_datas d ON i.id = d.inscricao_id
-			WHERE i.post_id = %d
-			AND i.sorteado = 0
-			AND d.data_evento = %s
-			ORDER BY i.id
-		", $idPost, $data_formatada);
-
-		if ( $tipo_evento === 'periodo' ) {
+		// Serializa sorteio e resorteio por evento, inclusive entre sessoes diferentes.
+        if ( $qtdSorteio < 1 ) {
+            wp_send_json( [ 'res' => false, 'msg' => 'Informe uma quantidade maior que zero.' ] );
+        }
+        $nome_lock = 'sme-sorteio-' . md5( $wpdb->prefix . ':' . $idPost );
+        $lock_obtido = $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 0)', $nome_lock ) );
+        if ( '1' !== (string) $lock_obtido ) {
+            wp_send_json( [ 'res' => false, 'msg' => 'Não foi possível iniciar o sorteio. Pode haver outro processamento para este evento; aguarde e tente novamente.' ] );
+        }
+        $lock_ativo = true;
+        $liberar_lock = function() use ( $wpdb, $nome_lock, &$lock_ativo ) {
+            if ( $lock_ativo ) {
+                $wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $nome_lock ) );
+                $lock_ativo = false;
+            }
+        };
+        // wp_send_json encerra o PHP com exit, sem executar finally.
+        register_shutdown_function( $liberar_lock );
+        try {
+			$tabela =  $wpdb->prefix . 'inscricoes';
 			$sql = $wpdb->prepare("
-				SELECT *
-				FROM $wpdb->evento_inscricoes
-				WHERE post_id = %d
-				AND sorteado = 0
-				ORDER BY id
-			", $idPost);
-		}
-
-		$resultados = $wpdb->get_results( $sql, ARRAY_A );
-		$query = $wpdb->last_query;
-
-		if($tipo == 1){
-			if($premio){
-				$msg =  'A quantidade a ser sorteada para o prêmio ' . $premio . ' é maior que o número de inscrições válidas.';
-			} else {
-				$msg =  'A quantidade de participantes a serem sorteados é maior que o número de inscrições válidas.';
-			}
-		} else if ($tipo == 2){
-			if($premio){
-				$msg =  'A quantidade a ser resorteada para o prêmio ' . $premio . ' é maior que o número de inscrições válidas.';
-			} else {
-				$msg =  'A quantidade de participantes a serem resorteados é maior que o número de inscrições válidas.';
-			}
-		}
-
-		$total = count($resultados);
-
-		if(count($resultados) < $qtdSorteio){
-			$total = count($resultados);
-			wp_send_json(array(
-				"res" => false,
-				"msg" => $msg,
-				"qtd" => $qtdSorteio,
-				"query" => $query,
-				"total" => $total,
-				"post_id" => $idPost,
-			));
-			die();
-		}
-
-		if($tipo == 1){
-
-			$sql = "SELECT 1 FROM $tabela WHERE post_id = $idPost AND sorteado = 1 AND data_sorteada = '$data_formatada' LIMIT 1";
-			$mensagem = "Não é possível realizar o sorteio: já existe um sorteio concluído para esta data e horário.";
+				SELECT i.*
+				FROM $wpdb->evento_inscricoes i
+				INNER JOIN $wpdb->evento_inscricao_datas d ON i.id = d.inscricao_id
+				WHERE i.post_id = %d
+				AND i.sorteado = 0
+				AND d.data_evento = %s
+				ORDER BY i.id
+			", $idPost, $data_formatada);
 
 			if ( $tipo_evento === 'periodo' ) {
-				$sql = "SELECT 1 FROM $tabela WHERE post_id = $idPost AND sorteado = 1 LIMIT 1";
-				$mensagem = "Não é possível realizar o sorteio: O sorteio já foi realizado.";
+				$sql = $wpdb->prepare("
+					SELECT *
+					FROM $wpdb->evento_inscricoes
+					WHERE post_id = %d
+					AND sorteado = 0
+					ORDER BY id
+				", $idPost);
 			}
 
-			if ( $premio ) {
-				$mensagem = "Não é possível realizar o sorteio: já existe um sorteio concluído para este prêmio.";
+			$resultados = $wpdb->get_results( $sql, ARRAY_A );
+			$candidatos = [];
+			foreach ( (array) $resultados as $item ) {
+				$id = isset( $item['id'] ) ? (int) $item['id'] : 0;
+				if ( $id > 0 ) {
+					$candidatos[$id] = $item;
+				}
+			}
+			$resultados = array_values( $candidatos );
+			$query = $wpdb->last_query;
+
+			if($tipo == 1){
+				if($premio){
+					$msg =  'A quantidade a ser sorteada para o prêmio ' . $premio . ' é maior que o número de inscrições válidas.';
+				} else {
+					$msg =  'A quantidade de participantes a serem sorteados é maior que o número de inscrições válidas.';
+				}
+			} else if ($tipo == 2){
+				if($premio){
+					$msg =  'A quantidade a ser resorteada para o prêmio ' . $premio . ' é maior que o número de inscrições válidas.';
+				} else {
+					$msg =  'A quantidade de participantes a serem resorteados é maior que o número de inscrições válidas.';
+				}
 			}
 
-			$existe = $wpdb->get_var( $sql );
+			$total = count($resultados);
 
-			if ($existe) {
+			if(count($resultados) < $qtdSorteio){
+				$total = count($resultados);
 				wp_send_json(array(
 					"res" => false,
-					"msg" => $mensagem,
+					"msg" => $msg,
+					"qtd" => $qtdSorteio,
+					"query" => $query,
+					"total" => $total,
+					"post_id" => $idPost,
 				));
 				die();
 			}
-		}
 
-		$numSorteados = retornaNumerosSemRepetir($resultados, $qtdSorteio);
+			if($tipo == 1){
 
-		foreach($resultados as $item){
-			foreach($numSorteados as $num){
-				if($num == $item['id']){
-					$data = array(
-						'sorteado' => '1',
-						'data_hora_sorteado' => microtime(true),
-						'data_sorteada' => $tipo_evento === 'periodo' ? null : $data_formatada
-					);
-					$where = array('id' => $num);
-					$res = $wpdb->update( $tabela, $data, $where);
+				$sql = $wpdb->prepare( "SELECT 1 FROM $tabela WHERE post_id = %d AND sorteado = 1 AND data_sorteada = %s LIMIT 1", $idPost, $data_formatada );
+				$mensagem = "Não é possível realizar o sorteio: já existe um sorteio concluído para esta data e horário.";
+
+				if ( $tipo_evento === 'periodo' ) {
+					$sql = $wpdb->prepare( "SELECT 1 FROM $tabela WHERE post_id = %d AND sorteado = 1 LIMIT 1", $idPost );
+					$mensagem = "Não é possível realizar o sorteio: O sorteio já foi realizado.";
+				}
+
+				if ( $premio ) {
+					$mensagem = "Não é possível realizar o sorteio: já existe um sorteio concluído para este prêmio.";
+				}
+
+				$existe = $wpdb->get_var( $sql );
+
+				if ($existe) {
+					wp_send_json(array(
+						"res" => false,
+						"msg" => $mensagem,
+					));
+					die();
 				}
 			}
-		}
 
-		$data_unica = $tipo_evento === 'periodo';
-		$tabelaSorteados = retorna_lista_sorteados_html($idPost, $data_formatada, $data_unica);
-
-		if ( !$data_unica ) {
-			$data_exibir = DateTime::createFromFormat('Y-m-d H:i:s', $data_formatada)->format('d/m/Y');
-		}
-
-		if ( $tipo == 1 ) {
-
-			if ( $premio ) {
-				$msg =  'Sorteio para o prêmio ' . $premio . ' realizado com sucesso!';
-
-			} elseif ( isset( $data_exibir ) ) {
-				$msg =  'Sorteio para a data '.$data_exibir.' realizado com sucesso!';
-
-			} else {
-				$msg = 'Sorteio realizado com sucesso!';
+			$numSorteados = retornaNumerosSemRepetir($resultados, $qtdSorteio);
+			if ( is_wp_error( $numSorteados ) ) {
+				wp_send_json( [ 'res' => false, 'msg' => $numSorteados->get_error_message() ] );
 			}
 
-		} else if ( $tipo == 2 ) {
-
-			if ( $premio ) {
-				$msg =  'Resorteio para o prêmio ' . $premio . ' realizado com sucesso!';
-
-			} elseif ( isset( $data_exibir ) ) {
-				$msg =  'Resorteio para a data '.$data_exibir.' realizado com sucesso!';
-				
-			} else {
-				$msg = 'Resorteio realizado com sucesso!';
+			foreach($resultados as $item){
+				foreach($numSorteados as $num){
+					if($num == $item['id']){
+						$data = array(
+							'sorteado' => '1',
+							'data_hora_sorteado' => microtime(true),
+							'data_sorteada' => $tipo_evento === 'periodo' ? null : $data_formatada
+						);
+						$where = array('id' => $num);
+						$res = $wpdb->update( $tabela, $data, $where);
+					}
+				}
 			}
-		}
 
-		$tabelaInscritos = monta_tabela_participantes_por_data($idPost, $data_formatada);
+			$data_unica = $tipo_evento === 'periodo';
+			$tabelaSorteados = retorna_lista_sorteados_html($idPost, $data_formatada, $data_unica);
 
-		$total = count($resultados);
-		$total = $total - count($numSorteados);
+			if ( !$data_unica ) {
+				$data_exibir = DateTime::createFromFormat('Y-m-d H:i:s', $data_formatada)->format('d/m/Y');
+			}
 
-		if ( $tipo == 1 ) {
+			if ( $tipo == 1 ) {
 
-			$linha_id = $tipo_evento === 'periodo'
-				? null
-				: (int) str_replace( 'row-', '', $_POST['linha_id'] ) + 1;
+				if ( $premio ) {
+					$msg =  'Sorteio para o prêmio ' . $premio . ' realizado com sucesso!';
 
-			$dados = [
-				'num_disponivel' => (int) sanitize_text_field( $_POST['total_disponiveis'] ),
-				'qtd_vagas_sorteado' => (int) sanitize_text_field( $_POST['vagas_por_sorteado'] ),
-				'num_sorteio' => (int) sanitize_text_field( $_POST['total_sorteados'] )
-			];
+				} elseif ( isset( $data_exibir ) ) {
+					$msg =  'Sorteio para a data '.$data_exibir.' realizado com sucesso!';
 
-			atualizar_valores_sorteio( $idPost, $tipo_evento, $dados, $linha_id );
-		}
+				} else {
+					$msg = 'Sorteio realizado com sucesso!';
+				}
+
+			} else if ( $tipo == 2 ) {
+
+				if ( $premio ) {
+					$msg =  'Resorteio para o prêmio ' . $premio . ' realizado com sucesso!';
+
+				} elseif ( isset( $data_exibir ) ) {
+					$msg =  'Resorteio para a data '.$data_exibir.' realizado com sucesso!';
+
+				} else {
+					$msg = 'Resorteio realizado com sucesso!';
+				}
+			}
+
+			$tabelaInscritos = monta_tabela_participantes_por_data($idPost, $data_formatada);
+
+			$total = count($resultados);
+			$total = $total - count($numSorteados);
+
+			if ( $tipo == 1 ) {
+
+				$linha_id = $tipo_evento === 'periodo'
+					? null
+					: (int) str_replace( 'row-', '', $_POST['linha_id'] ) + 1;
+
+				$dados = [
+					'num_disponivel' => (int) sanitize_text_field( $_POST['total_disponiveis'] ),
+					'qtd_vagas_sorteado' => (int) sanitize_text_field( $_POST['vagas_por_sorteado'] ),
+					'num_sorteio' => (int) sanitize_text_field( $_POST['total_sorteados'] )
+				];
+
+				atualizar_valores_sorteio( $idPost, $tipo_evento, $dados, $linha_id );
+			}
+
+
+        } finally {
+            $liberar_lock();
+        }
 
 		wp_send_json(array(
 			"res" => $res,
@@ -877,7 +942,7 @@ function processa_ajax_confirmacoes_sorteio(){//** OK */
 		$opcao = sanitiza_str_requisicoes($_POST['opcao']);
 		$confirmacao = sanitiza_str_requisicoes($_POST['confirmacao']);
 
-		$tabela =  'int_inscricoes';
+		$tabela =  $wpdb->prefix . 'inscricoes';
 
 		switch ($opcao) {
 			case 'contato':
@@ -933,8 +998,8 @@ function processa_ajax_envia_email_sorteio(){//** OK */
 		$postId = isset($_POST['postId']) ? sanitiza_str_requisicoes($_POST['postId']) : '';
 		$tipoEmail = sanitiza_str_requisicoes($_POST['tipoEmail']);
 
-        $tabela =  'int_inscricoes';
-        $result = $wpdb->get_results("SELECT historico_emails FROM $tabela WHERE post_id = $postId AND id = $idPart AND sorteado = 1", ARRAY_A);
+        $tabela =  $wpdb->prefix . 'inscricoes';
+        $result = $wpdb->get_results( $wpdb->prepare( "SELECT historico_emails FROM $tabela WHERE post_id = %d AND id = %d AND sorteado = 1", $postId, $idPart ), ARRAY_A );
 
         if(!empty($result)){
             $result = json_decode($result[0]['historico_emails']);
@@ -968,7 +1033,7 @@ function retornaListaSorteados(){//** OK */
 		global $wpdb;
 
 		$arrEmails = array();
-		$tabela =  'int_inscricoes';
+		$tabela =  $wpdb->prefix . 'inscricoes';
 		$placeholders = implode( ',', array_fill( 0, count( $participantesSelecionados ), '%d' ) );
 
 		$sql = $wpdb->prepare("
@@ -1049,7 +1114,7 @@ function processa_ajax_remove_participante_sorteado(){//** OK */
 
 	if ($_POST['action'] == 'remove_participante_sorteado'){
 
-		$tabela =  'int_inscricoes';
+		$tabela =  $wpdb->prefix . 'inscricoes';
 		$idParticipante = $_POST['idPart'];
 		$post_id = $_POST['postId'];
 		$data_selecionada = sanitize_text_field($_POST['date']);
@@ -1080,8 +1145,8 @@ function enviar_email_cancelar_ajax() {
 	$post_id = intval($_POST['post_id']);
 	$cpf = sanitize_text_field($_POST['cpf']);
 
-	$tabela =  'int_inscricoes';
-	$resultados = $wpdb->get_results("SELECT id FROM $tabela WHERE post_id = $post_id AND cpf = $cpf", ARRAY_A);
+	$tabela =  $wpdb->prefix . 'inscricoes';
+	$resultados = $wpdb->get_results( $wpdb->prepare( "SELECT id FROM $tabela WHERE post_id = %d AND cpf = %s", $post_id, $cpf ), ARRAY_A );
 
 	if (empty($resultados)) {
 		wp_send_json_error('Nenhuma inscrição encontrada.');
@@ -1135,7 +1200,7 @@ function exibeTabResultadoPagina($idPost = false){//** OK */
 				echo '</div>';
 			echo '</div>';
 		}
-		$tabela =  'int_inscricoes';
+		$tabela =  $wpdb->prefix . 'inscricoes';
 
 		
 
@@ -1151,13 +1216,10 @@ function exibeTabResultadoPagina($idPost = false){//** OK */
 			$exibir = 0;
 
 			foreach ($datas_disponiveis as $key => $data) {
-				$resultados = $wpdb->get_results(
-					"SELECT * FROM $tabela 
-					WHERE post_id = $post_id AND sorteado = 1 AND data_sorteada = '" . $data['data'] . "'
+				$resultados = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $tabela
+					WHERE post_id = %d AND sorteado = 1 AND data_sorteada = %s
 					ORDER BY data_hora_sorteado
-					ASC", 
-					ARRAY_A 
-				);
+					ASC", $post_id, $data['data'] ), ARRAY_A );
 
 				if (!empty($resultados)) {
 					$dataSorteio = date('d/m/Y', strtotime($data['data_sorteio']));
@@ -1208,13 +1270,10 @@ function exibeTabResultadoPagina($idPost = false){//** OK */
 				}
 			}
 		} elseif ( $tipo_evento === 'periodo' ) {
-			$resultados = $wpdb->get_results(
-				"SELECT * FROM $tabela 
-				WHERE post_id = $post_id AND sorteado = 1
+			$resultados = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $tabela
+				WHERE post_id = %d AND sorteado = 1
 				ORDER BY data_hora_sorteado
-				ASC", 
-				ARRAY_A 
-			);
+				ASC", $post_id ), ARRAY_A );
 
 			$exibir = 0;
 
@@ -1255,13 +1314,10 @@ function exibeTabResultadoPagina($idPost = false){//** OK */
 			}
 
 		} else {
-			$resultados = $wpdb->get_results(
-				"SELECT * FROM $tabela 
-				WHERE post_id = $post_id AND sorteado = 1
+			$resultados = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $tabela
+				WHERE post_id = %d AND sorteado = 1
 				ORDER BY data_hora_sorteado
-				ASC", 
-				ARRAY_A 
-			);
+				ASC", $post_id ), ARRAY_A );
 
 			$exibir = 0;
 
@@ -1602,8 +1658,8 @@ function scripts_exportacao_sancao_admin() {
 function exibe_historico_emails_enviados(){
 	global $wpdb;
 	$post_id = get_the_id();
-    $tabela =  'int_inscricoes';
-    $resultados = $wpdb->get_results("SELECT nome_completo, email_institucional, email_secundario, historico_emails FROM $tabela WHERE post_id = $post_id AND sorteado = 1 ORDER BY data_hora_sorteado ASC", ARRAY_A);
+    $tabela =  $wpdb->prefix . 'inscricoes';
+    $resultados = $wpdb->get_results( $wpdb->prepare( "SELECT nome_completo, email_institucional, email_secundario, historico_emails FROM $tabela WHERE post_id = %d AND sorteado = 1 ORDER BY data_hora_sorteado ASC", $post_id ), ARRAY_A );
 
 	$requerConfirmacao = get_post_meta($post_id, 'confirm_presen', true);
 	$escondePresenca = '';
@@ -1669,8 +1725,8 @@ function enviaListaEmailSorteados(){
 		$idPost = sanitiza_number_requisicoes($_POST['postId']);
 		$arrEmails = array();
 
-		$tabela =  'int_inscricoes';
-		$arrDados = $wpdb->get_results("SELECT id, post_id FROM $tabela WHERE post_id = $idPost AND sorteado = 1 ORDER BY data_hora_sorteado", ARRAY_A);
+		$tabela =  $wpdb->prefix . 'inscricoes';
+		$arrDados = $wpdb->get_results( $wpdb->prepare( "SELECT id, post_id FROM $tabela WHERE post_id = %d AND sorteado = 1 ORDER BY data_hora_sorteado", $idPost ), ARRAY_A );
 
 		if(count($arrDados) < 1){
 			wp_send_json(array("res" => false));
@@ -1756,12 +1812,12 @@ function configura_tabelas_sorteio() {
 	global $wpdb;
 
 	$coluna_existe = $wpdb->get_var("
-		SHOW COLUMNS FROM int_inscricoes LIKE 'data_sorteada'
+		SHOW COLUMNS FROM {$wpdb->prefix}inscricoes LIKE 'data_sorteada'
 	");
 
 	if (!$coluna_existe) {
 		$wpdb->query("
-			ALTER TABLE int_inscricoes
+			ALTER TABLE {$wpdb->prefix}inscricoes
 			ADD COLUMN data_sorteada DATE NULL
 		");
 	}
@@ -1809,29 +1865,6 @@ if ( !get_option( 'tabelas_sorteio_configuradas' ) ) {
 	update_option( 'tabelas_sorteio_configuradas', true );
 }
 
-//Posiciona os metaboxes da maneira correta.
-add_action('admin_footer', function () {
-    $screen = get_current_screen();
-    if ($screen->post_type !== 'post') return;
-    ?>
-    <script>
-    jQuery(function($) {
-        const destino = $('#normal-sortables');
-
-        $('[id^="inscritos_data_"]').each(function() {
-        	const box = $(this).closest('.postbox');
-        	box.insertBefore($('#acf-group_684ae6e1601bf')); // Acima do metabox de histórico de emails
-        });
-
-		$('[id^="sorteados_data_"]').each(function() {
-        	const box = $(this).closest('.postbox');
-        	box.insertBefore($('#acf-group_684ae6e1601bf')); // Acima do metabox de histórico de emails
-        });
-    });
-    </script>
-    <?php
-});
-
 // Obtem adata do próximo sorteio de um evento com multiplas datas
 function obter_proxima_data_sorteio( $post_id, $semana = true ) {
 
@@ -1843,6 +1876,11 @@ function obter_proxima_data_sorteio( $post_id, $semana = true ) {
 		$evento_datas = get_field( 'evento_premios', $post_id );
 	}
    
+    // O ACF pode retornar um valor escalar quando o repetidor não está disponível.
+    $evento_datas = is_array( $evento_datas ) ? array_filter( $evento_datas, function( $item ) {
+        return is_array( $item ) && isset( $item['data_sorteio'] ) && is_string( $item['data_sorteio'] ) && '' !== $item['data_sorteio'];
+    } ) : [];
+
     if ( $evento_datas && $tipo_evento != 'periodo' ) {
 
 		$datas_futuras = array_filter( $evento_datas, function( $item ) use ( $hoje ) {
@@ -1856,7 +1894,7 @@ function obter_proxima_data_sorteio( $post_id, $semana = true ) {
 		return !empty( $datas_futuras ) ? formatar_data_por_extenso( str_replace( '-', '', $datas_futuras[0]['data_sorteio'] ), false, $semana ) : null;
     }
 	
-	if ( $data_sorteio = get_field( 'data_sorteio', $post_id ) ) {
+	if ( is_string( $data_sorteio = get_field( 'data_sorteio', $post_id ) ) && '' !== $data_sorteio ) {
 
 		return  formatar_data_por_extenso(  str_replace( '-', '', $data_sorteio ), false, $semana );
 	}
@@ -1864,7 +1902,9 @@ function obter_proxima_data_sorteio( $post_id, $semana = true ) {
 	if ( $tipo_evento === 'periodo' ) {
 		$info_periodo_evento = get_field( 'evento_periodo', $post_id );
 
-		return formatar_data_por_extenso( str_replace( '-', '', $info_periodo_evento['data_sorteio'] ), false, $semana );
+		if ( is_array( $info_periodo_evento ) && isset( $info_periodo_evento['data_sorteio'] ) && is_string( $info_periodo_evento['data_sorteio'] ) && '' !== $info_periodo_evento['data_sorteio'] ) {
+			return formatar_data_por_extenso( str_replace( '-', '', $info_periodo_evento['data_sorteio'] ), false, $semana );
+		}
 	}
 
 	return null;
@@ -1879,6 +1919,11 @@ function obter_ultima_data_sorteio( $post_id, $semana = true ) {
 		$evento_datas = get_field( 'evento_premios', $post_id );
 	}
 
+    // O ACF pode retornar um valor escalar quando o repetidor não está disponível.
+    $evento_datas = is_array( $evento_datas ) ? array_filter( $evento_datas, function( $item ) {
+        return is_array( $item ) && isset( $item['data_sorteio'] ) && is_string( $item['data_sorteio'] ) && '' !== $item['data_sorteio'];
+    } ) : [];
+
     if ( $evento_datas && $tipo_evento != 'periodo' ) {
         
 		usort( $evento_datas, function( $a, $b ) {
@@ -1888,7 +1933,7 @@ function obter_ultima_data_sorteio( $post_id, $semana = true ) {
     	return !empty( $evento_datas ) ? formatar_data_por_extenso( str_replace( '-', '', $evento_datas[0]['data_sorteio'] ), false, $semana ) : null;
     }
 
-	if ( $data_sorteio = get_field( 'data_sorteio', $post_id ) ) {
+	if ( is_string( $data_sorteio = get_field( 'data_sorteio', $post_id ) ) && '' !== $data_sorteio ) {
 
 		return formatar_data_por_extenso( str_replace( '-', '', $data_sorteio ), false, $semana );
 	}
@@ -1896,7 +1941,9 @@ function obter_ultima_data_sorteio( $post_id, $semana = true ) {
 	if ( $tipo_evento === 'periodo' ) {
 		$info_periodo_evento = get_field( 'evento_periodo', $post_id );
 
-		return formatar_data_por_extenso( str_replace( '-', '', $info_periodo_evento['data_sorteio'] ), false, $semana );
+		if ( is_array( $info_periodo_evento ) && isset( $info_periodo_evento['data_sorteio'] ) && is_string( $info_periodo_evento['data_sorteio'] ) && '' !== $info_periodo_evento['data_sorteio'] ) {
+			return formatar_data_por_extenso( str_replace( '-', '', $info_periodo_evento['data_sorteio'] ), false, $semana );
+		}
 	}
 
 	return null;
@@ -1915,7 +1962,7 @@ function obter_ultima_data_sorteio( $post_id, $semana = true ) {
 function obter_informacoes_datas_sorteio( $post_id, ?string $filtro = null, ?string $data = null ) {
 	global $wpdb;
 
-	$tabela = 'int_inscricoes';
+	$tabela = $wpdb->prefix . 'inscricoes';
     $hoje = obter_data_com_timezone( 'Y-m-d', 'America/Sao_Paulo' );
 	$datas_info = [];
 	$tipo_evento = get_field( 'tipo_evento', $post_id );
@@ -2123,6 +2170,35 @@ function handle_enviar_instrucoes() {
 	$post_id = isset($_POST['post_id']) ? sanitize_text_field($_POST['post_id']) : '';
 	$responsavel = isset($_POST['responsavel']) ? sanitize_text_field($_POST['responsavel']) : '';
 	$conteudo_email = isset($_POST['conteudo_email']) ? wp_kses_post($_POST['conteudo_email']) : '';
+	$enviar_dados_responsavel = boolval($_POST['enviar_dados_responsavel']) ?? false;
+	$responsavel_entrega = $enviar_dados_responsavel ? obter_responsavel_entrega_sessao( $post_id, $data ) : null;
+
+	$anexos_responsavel = [];
+
+	if( $enviar_dados_responsavel && $responsavel_entrega ) {
+		$conteudo_email .= '<strong>Responsável pela entrega:</strong><br>';
+
+		$foto = $responsavel_entrega['foto'] ?? [];
+		$foto_id = is_array( $foto ) ? (int) ( $foto['ID'] ?? $foto['id'] ?? 0 ) : 0;
+		if ( $foto_id ) {
+			$foto_original = wp_get_original_image_path( $foto_id );
+			if ( $foto_original && is_file( $foto_original ) && is_readable( $foto_original ) ) {
+				$anexos_responsavel[] = $foto_original;
+			}
+		}
+		$foto_url = is_array( $foto ) ? ( $foto['sizes']['thumbnail'] ?? '' ) : '';
+		$nome = $responsavel_entrega['nome'] ?? '';
+
+		$conteudo_email .= '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin-top:12px;"><tr>';
+		if ( $foto_url ) {
+			$conteudo_email .= '<td width="100" valign="middle" style="width:100px;vertical-align:middle;">';
+			$conteudo_email .= '<img src="' . $foto_url . '" alt="' . esc_attr( $nome ) . '" width="100" height="100" style="display:block;width:100px;height:100px;border:0;">';
+			$conteudo_email .= '</td>';
+		}
+		$conteudo_email .= '<td valign="middle" style="vertical-align:middle;font-size:18px;line-height:26px;padding-left:' . ( $foto_url ? '16px' : '0' ) . ';">' . esc_html( $nome ) . '</td>';
+		$conteudo_email .= '</tr></table>';
+	}
+
 	$anexo = '';
 	$tipo_post = get_post_type_label( $post_id );
 	$tipo_evento = get_field( 'tipo_evento', $post_id );
@@ -2169,7 +2245,7 @@ function handle_enviar_instrucoes() {
 					$post_id, 
 					'instrucoes', 
 					$conteudo_email,
-					$anexo
+					array_merge( $anexos_responsavel, $anexo ? [ $anexo ] : [] )
 				);
 
 			}
@@ -2183,14 +2259,11 @@ function handle_enviar_instrucoes() {
 		$emailEnvio = get_field('email_copia','conf-rodape');
 		$conteudo_envio = '<stron>Evento: ' . $titulo . ' - Post ID: ' . $post_id . '</strong><br><br>' . $conteudo_email;
 
-		if($anexo){
-			wp_mail($emailEnvio, $assunto, $conteudo_envio, $headers, array($anexo));
-		} else {
-			wp_mail($emailEnvio, $assunto, $conteudo_envio, $headers);
-		}
+		$anexos = array_merge( $anexos_responsavel, $anexo ? [ $anexo ] : [] );
+		wp_mail( $emailEnvio, $assunto, $conteudo_envio, $headers, $anexos );
 
 		if ( !empty( $participantes ) && !empty( $conteudo_email ) ) {
-			registrar_historico_envio_email( $post_id, $conteudo_email, $participantes, $anexo );
+			registrar_historico_envio_email( $post_id, $conteudo_email, $participantes, $anexo, $anexos_responsavel[0] ?? null );
 		}
 		
         wp_send_json_success([
@@ -2246,6 +2319,7 @@ function handle_enviar_instrucoes() {
 						SELECT i.id, i.post_id
 						FROM $tabela i				
 						WHERE i.post_id = %d
+						AND (i.confirmou_presenca IS NULL OR i.confirmou_presenca <> 2)
 						AND i.sorteado = 1 
 						ORDER BY i.id
 					", $post_id),
@@ -2257,6 +2331,7 @@ function handle_enviar_instrucoes() {
 						SELECT i.id, i.post_id
 						FROM $tabela i				
 						WHERE i.post_id = %d
+						AND (i.confirmou_presenca IS NULL OR i.confirmou_presenca <> 2)
 						AND i.sorteado = 1 
 						AND i.data_sorteada = %s
 						ORDER BY i.id
@@ -2272,6 +2347,7 @@ function handle_enviar_instrucoes() {
 						SELECT i.id, i.post_id
 						FROM $tabela i				
 						WHERE i.post_id = %d
+						AND (i.confirmou_presenca IS NULL OR i.confirmou_presenca <> 2)
 						AND i.sorteado = 1 
 						AND i.enviou_email_instrucoes = 0
 						ORDER BY i.id
@@ -2284,6 +2360,7 @@ function handle_enviar_instrucoes() {
 						SELECT i.id, i.post_id
 						FROM $tabela i				
 						WHERE i.post_id = %d
+						AND (i.confirmou_presenca IS NULL OR i.confirmou_presenca <> 2)
 						AND i.sorteado = 1 
 						AND i.data_sorteada = %s
 						AND i.enviou_email_instrucoes = 0
@@ -2322,6 +2399,7 @@ function handle_enviar_instrucoes() {
 					SELECT i.id, i.post_id
 					FROM $tabela i				
 					WHERE i.post_id = %d
+					AND (i.confirmou_presenca IS NULL OR i.confirmou_presenca <> 2)
 					AND i.acf_id = %d
 					ORDER BY i.id
 				", $post_id, $data->id),
@@ -2338,6 +2416,7 @@ function handle_enviar_instrucoes() {
 					SELECT i.id, i.post_id
 					FROM $tabela i				
 					WHERE i.post_id = %d
+					AND (i.confirmou_presenca IS NULL OR i.confirmou_presenca <> 2)
 					AND i.enviou_email_instrucoes = 0
 					AND i.acf_id = %d
 					ORDER BY i.id
@@ -2397,13 +2476,13 @@ function handle_enviar_instrucoes() {
 					$item['post_id'], 
 					$item['tipoEmail'], 
 					$conteudo_email,
-					$anexo
+					array_merge( $anexos_responsavel, $anexo ? [ $anexo ] : [] )
 				);				
 			}			
 		}
 
 		if ( !empty( $arrEmails ) && !empty( $conteudo_email ) ) {
-			registrar_historico_envio_email( $post_id, $conteudo_email, wp_list_pluck( $arrEmails, 'id' ) );
+			registrar_historico_envio_email( $post_id, $conteudo_email, wp_list_pluck( $arrEmails, 'id' ), null, $anexos_responsavel[0] ?? null );
 		}
 
 		$titulo = get_the_title( $post_id );
@@ -2414,11 +2493,8 @@ function handle_enviar_instrucoes() {
 		$emailEnvio = get_field('email_copia','conf-rodape');
 		$conteudo_envio = '<stron>Evento: ' . $titulo . ' - Post ID: ' . $post_id . '</strong><br><br>' . $conteudo_email;
 
-		if($anexo){
-			wp_mail($emailEnvio, $assunto, $conteudo_envio, $headers, array($anexo));
-		} else {
-			wp_mail($emailEnvio, $assunto, $conteudo_envio, $headers);
-		}
+		$anexos = array_merge( $anexos_responsavel, $anexo ? [ $anexo ] : [] );
+		wp_mail( $emailEnvio, $assunto, $conteudo_envio, $headers, $anexos );
 
 		wp_send_json_success([
 			'msg' => 'Instruções enviadas para todos na data ' . $data_mysql,
@@ -2439,13 +2515,17 @@ function definir_prazo_expiracao_email_confirmacao( array $participantes, $prazo
 	//Força a atualização do prazo de confirmação para o caso de reenvio
 	$extra_args = $forcar_atualizacao ? '' : 'AND (prazo_confirmacao IS NULL OR prazo_confirmacao = "")';
 
-	$lista_ids = implode( ',', array_map( 'intval', $participantes ) );
+	$ids = array_map( 'intval', $participantes );
+	if ( empty( $ids ) ) {
+		return 0;
+	}
+	$lista_ids = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
 	$query = $wpdb->prepare(
 		"UPDATE {$wpdb->prefix}inscricoes
 		SET prazo_confirmacao = %s
 		WHERE id IN ($lista_ids)
 		$extra_args",
-		$prazo
+		array_merge( [ $prazo ], $ids )
 	);
 
 	return $wpdb->query( $query );
@@ -2627,6 +2707,7 @@ function exibir_historico_envio_emails_callback() {
 			e.post_id,
 			e.mensagem,
 			e.anexo,
+			e.anexo_responsavel,
 			e.data_envio,
 
 			d.id AS destinatario_id,
@@ -2693,6 +2774,7 @@ function exibir_historico_envio_emails_callback() {
 					'post_id'       => $row['post_id'],
 					'mensagem'      => $row['mensagem'],
 					'anexo'			=> $row['anexo'],
+					'anexo_responsavel' => $row['anexo_responsavel'] ?? null,
 					'data_envio'    => $row['data_envio'],
 					'destinatarios' => []
 				];
@@ -2731,10 +2813,11 @@ function exibir_historico_envio_emails_callback() {
  * @param int    $post_id      O ID do post (evento) relacionado ao envio.
  * @param string $mensagem     O conteúdo do e-mail que foi enviado.
  * @param string $anexo        O caminho do arquivo anexado.
+ * @param string $anexo_responsavel Caminho da foto original, copiada sem mover a mídia.
  * @param array  $destinatarios_ids Array com os IDs de inscrição dos destinatários.
  * @return int|false O ID do registro de envio em caso de sucesso, ou false em caso de falha.
  */
-function registrar_historico_envio_email( int $post_id, string $mensagem, array $destinatarios_ids, ?string $anexo = null ) {
+function registrar_historico_envio_email( int $post_id, string $mensagem, array $destinatarios_ids, ?string $anexo = null, ?string $anexo_responsavel = null ) {
     global $wpdb;
 
     $user_id = get_current_user_id();
@@ -2758,6 +2841,21 @@ function registrar_historico_envio_email( int $post_id, string $mensagem, array 
 		rename( $anexo, $destino );
 	}
 
+	// Arquiva uma cópia independente da foto; o original da biblioteca é preservado.
+	$destino_responsavel = null;
+	if ( $anexo_responsavel ) {
+		$uploads = wp_upload_dir();
+		$dir_responsavel = $uploads['basedir'] . "/historico-envios/{$post_id}/responsavel/" . wp_generate_uuid4();
+		if ( empty( $uploads['error'] ) && is_file( $anexo_responsavel ) && is_readable( $anexo_responsavel ) && wp_mkdir_p( $dir_responsavel ) ) {
+			$copia_responsavel = $dir_responsavel . '/' . wp_unique_filename( $dir_responsavel, basename( $anexo_responsavel ) );
+			if ( copy( $anexo_responsavel, $copia_responsavel ) ) {
+				$destino_responsavel = $copia_responsavel;
+			}
+		}
+		if ( ! $destino_responsavel ) {
+			error_log( 'Falha ao copiar a foto do responsável para o histórico de envio.' );
+		}
+	}
 	$tipo_post = get_post_type_label( $post_id );
     $tabela_envios = $wpdb->prefix . 'historico_envios';
     $tabela_destinatarios = $wpdb->prefix . 'historico_envios_destinatarios';
@@ -2771,9 +2869,10 @@ function registrar_historico_envio_email( int $post_id, string $mensagem, array 
             'post_id'		=> $post_id,
             'mensagem'		=> $mensagem,
 			'anexo'			=> ( $anexo && !empty( $anexo ) ) ? $destino : null,
+			'anexo_responsavel' => $destino_responsavel,
             'data_envio' => obter_data_com_timezone( 'Y-m-d H:i:s', 'America/Sao_Paulo' ),
         ],
-        [ '%d', '%d', '%s', '%s', '%s' ]
+        [ '%d', '%d', '%s', '%s', '%s', '%s' ]
     );
 
     $envio_id = $wpdb->insert_id;
