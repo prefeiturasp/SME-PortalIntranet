@@ -184,106 +184,138 @@ function retorna_lista_cortesias_html($post_id, $data, $unica = false, $sancao =
     if(!empty($resultados)):
     ?>
         <div class="conteudo-lista" data-data="<?= esc_attr($data); ?>" data-tipo="<?= $premio; ?>">
-            <div class="row fixar-btn">
-                <div class="col accordion-buttons">
-                    <div class="text-right">
-                        <button data-data="<?= esc_attr($data); ?>" class="btn btn-notificar-sorteados" disabled>
-                            <i class="fa fa-envelope" aria-hidden="true"></i> Confirmar Presença 
-                        </button>
-                        <button data-data="<?= esc_attr($data); ?>" class="btn btn-enviar-instrucoes" data-toggle="modal" data-target="#modal_<?= esc_attr($dataConf); ?>" data-postid="<?= $post_id; ?>" data-responsavel="<?= $responsavel; ?>">
-                            <i class="fa fa-envelope-open" aria-hidden="true"></i> Enviar Instruções 
-                        </button>
-                        <div class="text-secondary mt-2 count-selecionados d-none"><strong>0 Selecionados</strong></div>
-                    </div>
+            <div class="row">                
+                <div class="col-lg-6 float-lg-left d-flex justify-content-center align-items-center">
+                    <i class="fa fa-user-circle fa-2x" aria-hidden="true"></i>
+                    <?php exibir_seletor_responsavel_entrega_sessao( $post_id, $data ); ?>
+                </div>
 
-                    <div class="modal fade" id="modal_<?= esc_attr($dataConf); ?>" data-data="<?= esc_attr($dataConf); ?>" tabindex="-1" role="dialog" aria-labelledby="modal_<?= esc_attr($dataConf); ?>_label" aria-hidden="true">
-                        <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
-                            <div class="modal-content">
-                            <div class="modal-header">
-                                <h5 class="modal-title" id="exampleModalLabel">Enviar instruções sobre os ingressos</h5>
-                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                                <span aria-hidden="true">&times;</span>
-                                </button>
-                            </div>
-                            <div class="modal-body">
+                <div class="row fixar-btn col-lg-6 ml-lg-auto mr-lg-0 px-0 justify-content-center align-items-center">
+                    <div class="col accordion-buttons">
+                        <div class="text-right">
+                            <button data-data="<?= esc_attr($data); ?>" class="btn btn-notificar-sorteados" disabled>
+                                <i class="fa fa-envelope" aria-hidden="true"></i> Confirmar Presença 
+                            </button>
+                            <button data-data="<?= esc_attr($data); ?>" class="btn btn-enviar-instrucoes" data-toggle="modal" data-target="#modal_<?= esc_attr($dataConf); ?>" data-postid="<?= $post_id; ?>" data-responsavel="<?= $responsavel; ?>">
+                                <i class="fa fa-envelope-open" aria-hidden="true"></i> Enviar Instruções 
+                            </button>
+                            <div class="text-secondary mt-2 count-selecionados d-none"><strong>0 Selecionados</strong></div>
+                        </div>
 
-                                <div class="editorEmail" data-name="conteudo_email" id="<?= $linha['id']; ?>"></div>
-  
-                                <div class="form-group mt-2">
-                                    <label for="anexo_<?= esc_attr($dataConf); ?>">Anexar documento (PDF, DOC, etc.)</label>
-                                    <input type="file" class="form-control-file input-anexo" 
-                                        id="anexo_<?= esc_attr($dataConf); ?>" 
-                                        name="anexo">
+                        <div class="modal fade" id="modal_<?= esc_attr($dataConf); ?>" data-data="<?= esc_attr($dataConf); ?>" tabindex="-1" role="dialog" aria-labelledby="modal_<?= esc_attr($dataConf); ?>_label" aria-hidden="true">
+                            <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+                                <div class="modal-content">
+                                <div class="modal-header">
+                                    <h5 class="modal-title" id="exampleModalLabel">Enviar instruções sobre os ingressos</h5>
+                                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                    <span aria-hidden="true">&times;</span>
+                                    </button>
                                 </div>
+                                <div class="modal-body">
 
-                                <div class="opcoes-envio <?php echo esc_html( !$requerConfirmacao ? 'd-none' : '' ); ?>" id="requer_confirmacao">
-                                    <strong>Escolha como deseja realizar o envio das instruções:</strong>
-                                    
-                                    <div class="custom-control custom-radio radio-todos-confirmados mt-2">
-                                        <input type="radio" id="<?= esc_attr($dataConf); ?>_rc_1" name="opcao_envio" value="todos_confirmados" class="custom-control-input">
-                                        <label class="custom-control-label" for="<?= esc_attr($dataConf); ?>_rc_1">
-                                            <strong>Enviar a todos com presença confirmada</strong>
-                                            <p>(Serão enviadas instruções para todos os participantes com presença confirmada que ainda não receberam o e-mail de instruções.)</p>
-                                        </label>
+                                    <div class="mb-3">
+                                        <div class="d-flex align-items-center">
+                                            <input
+                                                type="checkbox"
+                                                name="responsavel-entrega"
+                                                value="1"
+                                                id="check-responsavel-entrega-<?= $post_id; ?>-<?= esc_attr($dataConf); ?>"
+                                                class="my-0"
+                                                disabled
+                                            >
+                                            <label for="check-responsavel-entrega-<?= $post_id; ?>-<?= esc_attr($dataConf); ?>" class="my-0 ml-2 text-muted">
+                                                <strong><i class="fa fa-picture-o" aria-hidden="true"></i> Incluir foto do responsável</strong>
+                                                <i
+                                                    class="fa fa-info-circle text-primary"
+                                                    aria-hidden="true"
+                                                    data-toggle="tooltip"
+                                                    data-placement="top"
+                                                    title="Ao marcar esta opção, a foto do responsável pela entrega será incluída nas instruções enviadas por e-mail aos participantes."
+                                                    >
+                                                </i>
+                                            </label>
+                                        </div>
                                     </div>
 
-                                    <div class="custom-control custom-radio radio-selecionados">
-                                        <input type="radio" id="<?= esc_attr($dataConf); ?>_rc_2" name="opcao_envio" value="selecionados" class="custom-control-input">
-                                        <label class="custom-control-label" for="<?= esc_attr($dataConf); ?>_rc_2">
-                                            <strong>Enviar somente aos participantes selecionados</strong>
-                                            <p>(Serão enviadas instruções a todos os participantes selecionados, independentemente da confirmação de presença e de já terem recebido o e-mail de instruções anteriormente.)</p>
-                                        </label>
+                                    <div class="editorEmail" data-name="conteudo_email" id="<?= $linha['id']; ?>"></div>
+    
+                                    <div class="form-group mt-2">
+                                        <label for="anexo_<?= esc_attr($dataConf); ?>">Anexar documento (PDF, DOC, etc.)</label>
+                                        <input type="file" class="form-control-file input-anexo" 
+                                            id="anexo_<?= esc_attr($dataConf); ?>" 
+                                            name="anexo">
                                     </div>
 
-                                    <div class="custom-control custom-radio radio-geral">
-                                        <input type="radio" id="<?= esc_attr($dataConf); ?>_rc_3" name="opcao_envio" value="geral" class="custom-control-input">
-                                        <label class="custom-control-label" for="<?= esc_attr($dataConf); ?>_rc_3">
-                                            <strong>Reenviar instruções a todos os participantes</strong>
-                                            <p>(Serão enviadas instruções para todos os participantes, inclusive para aqueles que já receberam o e-mail anteriormente, independentemente de terem confirmado presença.)</p>
-                                        </label>
+                                    <div class="opcoes-envio <?php echo esc_html( !$requerConfirmacao ? 'd-none' : '' ); ?>" id="requer_confirmacao">
+                                        <strong>Escolha como deseja realizar o envio das instruções:</strong>
+                                        
+                                        <div class="custom-control custom-radio radio-todos-confirmados mt-2">
+                                            <input type="radio" id="<?= esc_attr($dataConf); ?>_rc_1" name="opcao_envio" value="todos_confirmados" class="custom-control-input">
+                                            <label class="custom-control-label" for="<?= esc_attr($dataConf); ?>_rc_1">
+                                                <strong>Enviar a todos com presença confirmada</strong>
+                                                <p>(Serão enviadas instruções para todos os participantes com presença confirmada que ainda não receberam o e-mail de instruções.)</p>
+                                            </label>
+                                        </div>
+
+                                        <div class="custom-control custom-radio radio-selecionados">
+                                            <input type="radio" id="<?= esc_attr($dataConf); ?>_rc_2" name="opcao_envio" value="selecionados" class="custom-control-input">
+                                            <label class="custom-control-label" for="<?= esc_attr($dataConf); ?>_rc_2">
+                                                <strong>Enviar somente aos participantes selecionados</strong>
+                                                <p>(Serão enviadas instruções a todos os participantes selecionados, independentemente da confirmação de presença e de já terem recebido o e-mail de instruções anteriormente.)</p>
+                                            </label>
+                                        </div>
+
+                                        <div class="custom-control custom-radio radio-geral">
+                                            <input type="radio" id="<?= esc_attr($dataConf); ?>_rc_3" name="opcao_envio" value="geral" class="custom-control-input">
+                                            <label class="custom-control-label" for="<?= esc_attr($dataConf); ?>_rc_3">
+                                                <strong>Reenviar instruções a todos os participantes</strong>
+                                                <p>(Serão enviadas instruções para todos os participantes, inclusive para aqueles que já receberam o e-mail anteriormente, independentemente de terem confirmado presença.)</p>
+                                            </label>
+                                        </div>
+
                                     </div>
 
+                                    <div class="opcoes-envio <?php echo esc_html( $requerConfirmacao ? 'd-none' : '' ); ?>" id="nao_requer_confirmacao">
+                                        <strong>Escolha como deseja realizar o envio das instruções:</strong>
+                                        
+                                        <div class="custom-control custom-radio radio-todos-confirmados mt-2">
+                                            <input type="radio" id="_nrc_1" name="opcao_envio" value="nao_notificados" class="custom-control-input">
+                                            <label class="custom-control-label" for="_nrc_1">
+                                                <strong>Enviar a todos os participantes</strong>
+                                                <p>(Serão enviadas instruções para todos os participantes que ainda não receberam o e-mail de instruções.)</p>
+                                            </label>
+                                        </div>
+
+                                        <div class="custom-control custom-radio radio-selecionados">
+                                            <input type="radio" id="_nrc_2" name="opcao_envio" value="selecionados" class="custom-control-input">
+                                            <label class="custom-control-label" for="_nrc_2">
+                                                <strong>Enviar somente aos participantes selecionados</strong>
+                                                <p>(Serão enviadas instruções a todos os participantes selecionados, independentemente de já terem recebido o e-mail de instruções anteriormente.)</p>
+                                            </label>
+                                        </div>
+
+                                        <div class="custom-control custom-radio radio-geral">
+                                            <input type="radio" id="_nrc_3" name="opcao_envio" value="geral" class="custom-control-input">
+                                            <label class="custom-control-label" for="_nrc_3">
+                                                <strong>Reenviar instruções a todos os participantes</strong>
+                                                <p>(Serão enviadas instruções para todos os participantes, inclusive para aqueles que já receberam o e-mail anteriormente.)</p>
+                                            </label>
+                                        </div>
+
+                                    </div>
                                 </div>
-
-                                <div class="opcoes-envio <?php echo esc_html( $requerConfirmacao ? 'd-none' : '' ); ?>" id="nao_requer_confirmacao">
-                                    <strong>Escolha como deseja realizar o envio das instruções:</strong>
-                                    
-                                    <div class="custom-control custom-radio radio-todos-confirmados mt-2">
-                                        <input type="radio" id="_nrc_1" name="opcao_envio" value="nao_notificados" class="custom-control-input">
-                                        <label class="custom-control-label" for="_nrc_1">
-                                            <strong>Enviar a todos os participantes</strong>
-                                            <p>(Serão enviadas instruções para todos os participantes que ainda não receberam o e-mail de instruções.)</p>
-                                        </label>
-                                    </div>
-
-                                    <div class="custom-control custom-radio radio-selecionados">
-                                        <input type="radio" id="_nrc_2" name="opcao_envio" value="selecionados" class="custom-control-input">
-                                        <label class="custom-control-label" for="_nrc_2">
-                                            <strong>Enviar somente aos participantes selecionados</strong>
-                                            <p>(Serão enviadas instruções a todos os participantes selecionados, independentemente de já terem recebido o e-mail de instruções anteriormente.)</p>
-                                        </label>
-                                    </div>
-
-                                    <div class="custom-control custom-radio radio-geral">
-                                        <input type="radio" id="_nrc_3" name="opcao_envio" value="geral" class="custom-control-input">
-                                        <label class="custom-control-label" for="_nrc_3">
-                                            <strong>Reenviar instruções a todos os participantes</strong>
-                                            <p>(Serão enviadas instruções para todos os participantes, inclusive para aqueles que já receberam o e-mail anteriormente.)</p>
-                                        </label>
-                                    </div>
-
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+                                    <button type="button" class="btn btn-primary btn-enviar">Enviar</button>
                                 </div>
-                            </div>
-                            <div class="modal-footer">
-                                <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
-                                <button type="button" class="btn btn-primary btn-enviar">Enviar</button>
-                            </div>
+                                </div>
                             </div>
                         </div>
-                    </div>
 
+                    </div>
                 </div>
             </div>
+
             <div class="row"><div class="col">&nbsp;</div></div>
             <div class="row">
                 <div class="col-3">
