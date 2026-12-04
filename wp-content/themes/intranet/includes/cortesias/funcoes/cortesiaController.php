@@ -917,15 +917,19 @@ function exibeTabResultadoCortesias($idPost = false){//** OK */
 					$dataEvento = str_replace('h00', 'h', $dataEvento);
 
 					foreach ($resultados as $linha) {
-						if (isset($linha['user_id'])) {
-							$tipo = get_user_meta($linha['user_id'], 'parceira', true);
-							if ($tipo == 1) {
+
+						$tipo = '';
+						$user_id = (int) ( $linha['user_id'] ?? 0 );
+
+						if ($user_id > 0) {
+							$tipo = (int) get_user_meta( $user_id, 'parceira', true );
+							if ($tipo === 1) {
 								$tipo = 'PARCEIRO';
-							} else if ($tipo == 0) {
+							} else {
 								$tipo = 'SERVIDOR';
 							}
 						} else { // Programa 1, 2 ou 3
-							if (isset($linha['programa_estagio'])) {
+							if ( in_array((int) ( $linha['programa_estagio'] ?? 0 ), [1, 2, 3], true ) ) {
 								$tipo = 'ESTAGIÁRIO';
 							}
 						} 
@@ -988,15 +992,19 @@ function exibeTabResultadoCortesias($idPost = false){//** OK */
 				$dataSorteio = $info_periodo_evento['data_sorteio'];
 
 				foreach ($resultados as $linha) {
-					if (isset($linha['user_id'])) {
-						$tipo = get_user_meta($linha['user_id'], 'parceira', true);
-						if ($tipo == 1) {
+                    
+					$tipo = '';
+					$user_id = (int) ( $linha['user_id'] ?? 0 );
+
+					if ( $user_id > 0 ) {
+						$tipo = (int) get_user_meta( $user_id, 'parceira', true );
+						if ($tipo === 1) {
 							$tipo = 'PARCEIRO';
-						} else if ($tipo == 0) {
+						} else {
 							$tipo = 'SERVIDOR';
 						}
 					} else { // Programa 1, 2 ou 3
-						if (isset($linha['programa_estagio'])) {
+						if (in_array( (int) ( $linha['programa_estagio'] ?? 0 ), [1, 2, 3], true ) ) {
 							$tipo = 'ESTAGIÁRIO';
 						}
 					} 
