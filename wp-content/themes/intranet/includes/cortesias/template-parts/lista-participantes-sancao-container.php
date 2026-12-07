@@ -196,17 +196,21 @@ function retorna_lista_inscritos_cortesia_html($post_id, $data, $unica = false, 
                                         <span class='valor-status'>{$data_formatada} - {$hora_formatada}</span>";
                                     }
 
-                                    if (isset($linha['user_id'])) {
-                                        $tipo = get_user_meta($linha['user_id'], 'parceira', true);
-                                        if ($tipo == 1) {
+                                    $localInscri = '';
+                                    $tag = '';
+                                    $user_id = (int) ( $linha['user_id'] ?? 0 );
+
+                                    if ( $user_id > 0 ) {
+                                        $tipo = (int) get_user_meta( $user_id, 'parceira', true );
+                                        if ( $tipo === 1 ) {
                                             $localInscri = 'INTRANET - UE PARCEIRA';
                                             $tag = 'badge badge-success';
-                                        } else if ($tipo == 0) {
+                                        } else {
                                             $localInscri = 'INTRANET - SERVIDOR';
                                             $tag = 'badge badge-primary';
                                         }
                                     } else { // Programa 1, 2 ou 3
-                                        if (isset($linha['programa_estagio'])) {
+                                        if ( in_array( (int) ( $linha['programa_estagio'] ?? 0 ), [1, 2, 3], true ) ) {
                                             $localInscri = 'PORTAL - ESTAGIÁRIO';
                                             $tag = 'badge badge-warning';
                                         }

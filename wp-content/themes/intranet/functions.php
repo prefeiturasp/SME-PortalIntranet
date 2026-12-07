@@ -10260,20 +10260,6 @@ function recolher_paineis_admin() {
                     return;
                 }
 
-                // Identifica a coluna do metabox aberto
-                const $coluna = $metabox.closest('.meta-box-sortables');
-
-                // Fecha os demais metaboxes da mesma coluna
-                $coluna.children('.postbox').not($metabox).each(function () {
-
-                    const $outroMetabox = $(this);
-
-                    if (!$outroMetabox.hasClass('closed')) {
-                        $outroMetabox.find('> .postbox-header .handlediv').trigger('click');
-                    }
-
-                });
-
             });
 
             function bloquear_movimentacao_metaboxes() {
