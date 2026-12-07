@@ -211,17 +211,21 @@ function retorna_lista_sorteados_html($post_id, $data, $unica = false, $sancao =
 
 		$enviouEmailInstrucoes == '1' ? $enviouEmailInstrucoes = '<span class="dest-azul">ENVIADO</span>': $enviouEmailInstrucoes = 'NÃO ENVIADO';
 
-		if (isset($linha['user_id'])) {
-			$tipo = get_user_meta($linha['user_id'], 'parceira', true);
-			if ($tipo == 1) {
+		$localInscri = '';
+		$tag = '';
+		$user_id = (int) ($linha['user_id'] ?? 0);
+
+		if ($user_id > 0) {
+			$tipo = (int) get_user_meta($user_id, 'parceira', true);
+			if ($tipo === 1) {
 				$localInscri = 'INTRANET - UE PARCEIRA';
 				$tag = 'badge badge-success';
-			} else if ($tipo == 0) {
+			} else {
 				$localInscri = 'INTRANET - SERVIDOR';
 				$tag = 'badge badge-primary';
 			}
 		} else { // Programa 1, 2 ou 3
-			if (isset($linha['programa_estagio'])) {
+			if (in_array((int) ($linha['programa_estagio'] ?? 0), [1, 2, 3], true)) {
 				$localInscri = 'PORTAL - ESTAGIÁRIO';
 				$tag = 'badge badge-warning';
 			}
@@ -1227,15 +1231,19 @@ function exibeTabResultadoPagina($idPost = false){//** OK */
 					$dataEvento = str_replace('h00', 'h', $dataEvento);
 
 					foreach ($resultados as $linha) {
-						if (isset($linha['user_id'])) {
-							$tipo = get_user_meta($linha['user_id'], 'parceira', true);
-							if ($tipo == 1) {
+
+						$tipo = '';
+						$user_id = (int) ($linha['user_id'] ?? 0);
+
+						if ($user_id > 0) {
+							$tipo = (int) get_user_meta($user_id, 'parceira', true);
+							if ($tipo === 1) {
 								$tipo = 'PARCEIRO';
-							} else if ($tipo == 0) {
+							} else {
 								$tipo = 'SERVIDOR';
 							}
 						} else { // Programa 1, 2 ou 3
-							if (isset($linha['programa_estagio'])) {
+							if (in_array((int) ($linha['programa_estagio'] ?? 0), [1, 2, 3], true)) {
 								$tipo = 'ESTAGIÁRIO';
 							}
 						} 
@@ -1282,15 +1290,19 @@ function exibeTabResultadoPagina($idPost = false){//** OK */
 				$dataSorteio = $info_periodo_evento['data_sorteio'];
 
 				foreach ($resultados as $linha) {
-					if (isset($linha['user_id'])) {
-						$tipo = get_user_meta($linha['user_id'], 'parceira', true);
-						if ($tipo == 1) {
+
+					$tipo = '';
+					$user_id = (int) ($linha['user_id'] ?? 0);
+
+					if ($user_id > 0) {
+						$tipo = (int) get_user_meta($user_id, 'parceira', true);
+						if ($tipo === 1) {
 							$tipo = 'PARCEIRO';
-						} else if ($tipo == 0) {
+						} else {
 							$tipo = 'SERVIDOR';
 						}
 					} else { // Programa 1, 2 ou 3
-						if (isset($linha['programa_estagio'])) {
+						if (in_array((int) ($linha['programa_estagio'] ?? 0), [1, 2, 3], true)) {
 							$tipo = 'ESTAGIÁRIO';
 						}
 					} 
@@ -1325,15 +1337,19 @@ function exibeTabResultadoPagina($idPost = false){//** OK */
 				$dataSorteio = date( 'd/m/Y', strtotime( get_field( 'data_sorteio', $post_id ) ) );
 
 				foreach ($resultados as $linha) {
-					if (isset($linha['user_id'])) {
-						$tipo = get_user_meta($linha['user_id'], 'parceira', true);
-						if ($tipo == 1) {
+					
+					$tipo = '';
+					$user_id = (int) ($linha['user_id'] ?? 0);
+
+					if ($user_id > 0) {
+						$tipo = (int) get_user_meta($user_id, 'parceira', true);
+						if ($tipo === 1) {
 							$tipo = 'PARCEIRO';
-						} else if ($tipo == 0) {
+						} else {
 							$tipo = 'SERVIDOR';
 						}
 					} else { // Programa 1, 2 ou 3
-						if (isset($linha['programa_estagio'])) {
+						if (in_array((int) ($linha['programa_estagio'] ?? 0), [1, 2, 3], true)) {
 							$tipo = 'ESTAGIÁRIO';
 						}
 					} 
