@@ -668,6 +668,7 @@ jQuery(document).ready(function($) {
         // Post ID
         var postID = $('[data-toggle="modal"][data-target="#' + $modal.attr('id') + '"]').data('postid');
         var responsavel = $('[data-toggle="modal"][data-target="#' + $modal.attr('id') + '"]').data('responsavel');
+        var enviarDadosResponsavelEntrega = $modal.find('input[name="responsavel-entrega"]').is(':checked');
 
         // Radio selecionado
         var opcao = $modal.find('input[name="opcao_envio"]:checked').val();
@@ -720,6 +721,7 @@ jQuery(document).ready(function($) {
         formData.append('post_id', postID);
         formData.append('responsavel', responsavel);
         formData.append('conteudo_email', conteudoEmail);
+        formData.append('enviar_dados_responsavel', enviarDadosResponsavelEntrega ? 1 : 0);
 
         if (file) {
             formData.append('anexo', file);
@@ -951,6 +953,8 @@ jQuery(function($){
         })
         .get();
 
+        const $metabox = $(this).closest('.postbox.acf-postbox');
+
         Swal.fire({
             html: renderHtmlFormPrazoConfirmacao(),
             showCancelButton: true,
@@ -987,6 +991,8 @@ jQuery(function($){
             if (result.isConfirmed) {
                 let prazoConfirmacao = result.value;
                 enviaEmailListaInscritos(participantesSelecionados, prazoConfirmacao);
+
+                sessionStorage.setItem('estado_envio_confirmacoes',  JSON.stringify({'metabox' : $metabox.attr('id')}));
             }
         });
     });
@@ -1184,8 +1190,6 @@ jQuery(function ($) {
     if (!dados) {
         return;
     }
-
-    sessionStorage.removeItem(storageKey);
 
     const retorno = JSON.parse(dados);
 

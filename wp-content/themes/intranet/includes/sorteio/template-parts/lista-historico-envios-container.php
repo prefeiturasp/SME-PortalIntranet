@@ -160,6 +160,16 @@ if ( !empty( $historico_envios ) ) :
                             <?php
                         endif;
                         ?>
+                        <?php if ( !empty( $envio['anexo_responsavel'] ) ) :
+                            $uploads_responsavel = wp_upload_dir();
+                            $url_responsavel = str_replace( $uploads_responsavel['basedir'], $uploads_responsavel['baseurl'], $envio['anexo_responsavel'] );
+                            ?>
+                            <div class="content-attachment d-flex border-top">
+                                <a href="<?php echo esc_url( $url_responsavel ); ?>" class="ml-auto mt-3" target="_blank" rel="noopener noreferrer">
+                                    <strong><i class="fa fa-paperclip" aria-hidden="true"></i> Baixar foto do responsável</strong>
+                                </a>
+                            </div>
+                        <?php endif; ?>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-laranja btn-copiar-conteudo"><i class="fa fa-files-o" aria-hidden="true"></i> Copiar dados</button>
