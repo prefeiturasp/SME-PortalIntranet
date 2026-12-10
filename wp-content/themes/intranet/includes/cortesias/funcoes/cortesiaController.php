@@ -807,7 +807,6 @@ function exibeTabParticipantesCortesias ($post_id = null) {//** OK */
 			'tipo_evento' => $tipo_evento,
 		];
 
-		echo "<div class='acf-label'><label>Lista de Participantes Inscritos:</label></div>";
 		echo '<div class="row">';
 			echo '<div class="col text-right">';
 				echo '<button type="button" class="btn btn-outline-success btn-sm mb-3" id="exportar-cortesias" data-post-id="' . $post_id . '" data-responsavel="' . $responsavel . '">Baixar relatório de inscritos</button>';
