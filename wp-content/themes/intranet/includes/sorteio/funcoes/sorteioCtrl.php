@@ -307,9 +307,10 @@ function retorna_lista_sorteados_html($post_id, $data, $unica = false, $sancao =
 	$html = str_replace('{OCULTAR-BOTAO}',   '',  $html);
 	$html = str_replace('{OCULTAR-CONFIRMADOS}',   '',  $html);
 	$html = str_replace('{LEGENDAS}',   '<p class="legenda-tabela">
-											<img src="' . get_template_directory_uri().'/img/icon-telefone.svg" alt="icone Telefone" class="mr-1"> Contatado por telefone
-											<img src="' . get_template_directory_uri().'/img/icon-email.svg" alt="icone Email" class="mr-1 ml-3"> Contatado por e-mail
-											<img src="' . get_template_directory_uri().'/img/icon-whatsapp.svg" alt="icone Whatsapp" class="mr-1 ml-3"> Contatado por WhatsApp
+											<strong class="d-block mb-1">Contatado por:</strong>
+											<img src="' . get_template_directory_uri().'/img/icon-telefone.svg" alt="icone Telefone" class="mr-1"> Telefone
+											<img src="' . get_template_directory_uri().'/img/icon-email.svg" alt="icone Email" class="mr-1 ml-3"> E-mail
+											<img src="' . get_template_directory_uri().'/img/icon-whatsapp.svg" alt="icone Whatsapp" class="mr-1 ml-3"> WhatsApp
 										</p>',  $html);
 
 	if(!$requerConfirmacao){
