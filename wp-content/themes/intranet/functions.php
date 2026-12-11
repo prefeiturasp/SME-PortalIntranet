@@ -10226,42 +10226,7 @@ function recolher_paineis_admin() {
     ?>
     <script>
         jQuery(function ($) {
-
-            /*
-            * Inicia a página com todos os metaboxes fechados
-            * Remove a classe "closed" apenas do metabox com as ações de publicação.
-            */
-            $('#poststuff .postbox').addClass('closed');
-            $('#poststuff #submitdiv.postbox').removeClass('closed');
-
-            const storageKey = 'estado_envio_instrucoes';
-            const dados = sessionStorage.getItem(storageKey);
-            const retorno = JSON.parse(dados);
-
-            if (retorno) {
-                $(`#${retorno.collapse}`).closest('.postbox.acf-postbox').removeClass('closed');
-                sessionStorage.removeItem(storageKey);
-            }
-
-            const confirmacaoStorageKey = 'estado_envio_confirmacoes';
-            const dadosConfirmacao = sessionStorage.getItem(confirmacaoStorageKey);
-            const retornoConfirmacao = JSON.parse(dadosConfirmacao);
-
-            if (retornoConfirmacao) {
-                $(`#${retornoConfirmacao.metabox}`).removeClass('closed');
-                sessionStorage.removeItem(confirmacaoStorageKey);
-            }
-
-            $(document).on('postbox-toggled', function (evento, metabox) {
-
-                const $metabox = $(metabox);
-
-                if ($metabox.hasClass('closed')) {
-                    return;
-                }
-
-            });
-
+        
             function bloquear_movimentacao_metaboxes() {
 
                 // Desabilita o arrastar e soltar
