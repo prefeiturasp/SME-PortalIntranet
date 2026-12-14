@@ -7,6 +7,7 @@ import "./commands_ui/commands_calendario_escolar";
 import "./commands_ui/commands_agenda_sme";
 import "./commands_ui/commands_recados";
 import "./commands_ui/commands_recados_novo_item";
+import "./commands_ui/commands_recados_categorias";
 import "cypress-xpath";
 import "cypress-plugin-tab";
 

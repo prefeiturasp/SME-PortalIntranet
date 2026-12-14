@@ -65,3 +65,43 @@ export class Novo_Item_Recados_Localizadores extends Editar_Recados_Localizadore
 	midia_por_id = (id) => `.media-modal:visible .attachment[data-id="${id}"]`
 	botao_definir_imagem = () => '.media-modal:visible .media-button-select'
 }
+
+export class Categorias_Recados_Localizadores {
+	titulo_pagina = () => '#wpbody-content .wrap > h1'
+	formulario_cadastro = () => '#addtag'
+	campo_nome = () => '#addtag #tag-name'
+	campo_slug = () => '#addtag #tag-slug'
+	select_ascendente = () => '#addtag #parent'
+	campo_descricao = () => '#addtag #tag-description'
+	botao_adicionar = () => '#addtag #submit'
+	campo_nome_invalido = () => '#addtag .term-name-wrap.form-invalid'
+	mensagem_erro = () => '#ajax-response .notice-error'
+	campo_busca = () => '#tag-search-input'
+	botao_buscar = () => '#search-submit'
+	linhas = () => '#the-list > tr[id^="tag-"]'
+	linha_por_id = (id) => `#tag-${id}`
+	link_nome = () => '.row-title'
+	nome_interno = () => '.hidden .name'
+	cabecalhos = () => '.wp-list-table thead'
+	cabecalho_coluna = () => 'th'
+	coluna_descricao = () => '.column-description'
+	coluna_slug = () => '.column-slug'
+	coluna_contagem = () => '.column-posts'
+	texto_acessivel = () => '.screen-reader-text'
+	ascendente_interno = () => '.hidden .parent'
+	sem_resultados = () => '#the-list .no-items .colspanchange'
+	formulario_edicao = () => '#edittag'
+	campo_nome_edicao = () => '#edittag #name'
+	campo_slug_edicao = () => '#edittag #slug'
+	select_ascendente_edicao = () => '#edittag #parent'
+	campo_descricao_edicao = () => '#edittag #description'
+	botao_atualizar = () => '#edittag input[type="submit"]'
+	mensagem_atualizacao = () => '#message'
+	opcao_selecionada = () => 'option:selected'
+	botao_edicao_rapida = () => '.editinline'
+	linha_edicao_rapida = (id) => `#edit-${id}`
+	campo_nome_rapido = () => 'input[name="name"]'
+	campo_slug_rapido = () => 'input[name="slug"]'
+	botao_atualizar_rapido = () => '.save'
+	link_excluir = () => '.row-actions .delete a'
+}
