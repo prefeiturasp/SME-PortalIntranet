@@ -193,7 +193,7 @@ function retorna_lista_cortesias_html($post_id, $data, $unica = false, $sancao =
                 <div class="row fixar-btn col-lg-6 ml-lg-auto mr-lg-0 px-0 justify-content-center align-items-center">
                     <div class="col accordion-buttons">
                         <div class="text-right">
-                            <button data-data="<?= esc_attr($data); ?>" class="btn btn-notificar-sorteados" disabled>
+                            <button data-data="<?= esc_attr($data); ?>" class="btn btn-notificar-sorteados mb-1 mb-md-0" disabled>
                                 <i class="fa fa-envelope" aria-hidden="true"></i> Confirmar Presença 
                             </button>
                             <button data-data="<?= esc_attr($data); ?>" class="btn btn-enviar-instrucoes" data-toggle="modal" data-target="#modal_<?= esc_attr($dataConf); ?>" data-postid="<?= $post_id; ?>" data-responsavel="<?= $responsavel; ?>">
@@ -330,9 +330,10 @@ function retorna_lista_cortesias_html($post_id, $data, $unica = false, $sancao =
             </div>
             <div class="row"><div class="col">
                 <p class="legenda-tabela">
-                    <img src="<?= get_template_directory_uri(); ?>/img/icon-telefone.svg" alt="icone Telefone" class="mr-1"> Contatado por telefone
-                    <img src="<?= get_template_directory_uri(); ?>/img/icon-email.svg" alt="icone Email" class="mr-1 ml-3"> Contatado por e-mail
-                    <img src="<?= get_template_directory_uri(); ?>/img/icon-whatsapp.svg" alt="icone Whatsapp" class="mr-1 ml-3"> Contatado por WhatsApp
+                    <strong class="d-block mb-1">Contatado por:</strong>
+                    <img src="<?= get_template_directory_uri(); ?>/img/icon-telefone.svg" alt="icone Telefone" class="mr-1"> Telefone
+                    <img src="<?= get_template_directory_uri(); ?>/img/icon-email.svg" alt="icone Email" class="mr-1 ml-3"> E-mail
+                    <img src="<?= get_template_directory_uri(); ?>/img/icon-whatsapp.svg" alt="icone Whatsapp" class="mr-1 ml-3"> WhatsApp
                 </p>
             </div></div>
             <div id="sorteados_data_<?= esc_attr($dataConf); ?>">
