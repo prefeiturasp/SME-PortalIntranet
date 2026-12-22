@@ -1115,10 +1115,139 @@ div#meu_meta_box_id table.dataTable.no-footer{
 .column-qtd_inscritos,
 .column-qtd_inscritos h3 {
     text-align: center;
+}
+
 /* Novo modelo das opções de envio no modal de instruções (Sorteio e Ordem de inscrição).  */
 .conteudo-lista .opcoes-envio .custom-radio {
     padding: 8px 36px;
     margin-bottom: 8px;
     border: 1px solid #CCCCCC;
     border-radius: 5px;
+}
+
+/* Modal de opções de contato na listagem de contemplados (Sorteios) e inscritos (Ordem de inscrição) */
+.popup-opcoes-contato .swal2-radio.opcoes-contato {
+  align-items: stretch;
+  margin: 0 !important;
+  padding: 0;
+}
+
+.swal2-radio.opcoes-contato label {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.swal2-radio.opcoes-contato input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.swal2-popup.popup-opcoes-contato {
+    padding: 8px 16px !important;
+}
+
+.swal2-popup.popup-opcoes-contato .swal2-title {
+  margin: 0 auto 0 0 !important;
+  padding: 12px 40px 8px 0 !important;
+  font-size: 1rem !important;
+  line-height: 1.25 !important;
+  text-align: left;
+}
+
+.swal2-popup.popup-opcoes-contato .swal2-actions {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0;
+    margin: 12px 0 !important;
+    justify-content: flex-end !important;
+    gap: 16px !important;
+}
+
+.swal2-popup.popup-opcoes-contato .swal2-actions .swal2-styled {
+    margin: 0 !important;
+    padding: 8px 14px !important;
+    min-height: 36px;
+    font-size: 14px !important;
+    line-height: 1.25 !important;
+}
+
+.swal2-popup.popup-opcoes-contato .swal2-close {
+    width: 36px !important;
+    height: 36px !important;
+    padding: 0 !important;
+    font-size: 28px !important;
+}
+
+.swal2-radio.opcoes-contato .swal2-label {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 10px 4px;
+    border-radius: 16px;
+    color: #292d30;
+    text-align: center;
+    transition: background-color .15s;
+}
+
+.swal2-radio.opcoes-contato .swal2-label strong {
+    margin-top: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+.swal2-radio.opcoes-contato .swal2-label small {
+    margin-top: 3px;
+    font-size: 13px;
+    line-height: 1.25;
+}
+
+.swal2-radio.opcoes-contato .swal2-label i {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 48px;
+    height: 48px;
+    border: 3px solid transparent;
+    border-radius: 8px;
+    color: #fff;
+    font-size: 28px;
+    transition: filter .15s, box-shadow .15s;
+}
+
+.swal2-radio.opcoes-contato input[value="whatsapp"] + .swal2-label i {
+    background: #17833e;
+}
+
+.swal2-radio.opcoes-contato input[value="telefone"] + .swal2-label i {
+    background: #1769aa;
+}
+
+.swal2-radio.opcoes-contato .fa,
+.swal2-radio.opcoes-contato .fab {
+    font-size: 28px;
+}
+
+.swal2-radio.opcoes-contato label:hover .swal2-label {
+    background-color: #eee;
+}
+
+.swal2-radio.opcoes-contato input:checked + .swal2-label {
+    background-color: #d0d0d0;
+}
+
+.popup-opcoes-contato .opcoes-contato input:focus-visible + .swal2-label {
+    outline: 2px dashed #011257;
+    outline-offset: 2px;
 }

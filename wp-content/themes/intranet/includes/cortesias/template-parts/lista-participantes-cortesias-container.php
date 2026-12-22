@@ -194,7 +194,7 @@ function retorna_lista_cortesias_html($post_id, $data, $unica = false, $sancao =
                 <div class="row fixar-btn col-lg-6 ml-lg-auto mr-lg-0 px-0 justify-content-center align-items-center">
                     <div class="col accordion-buttons">
                         <div class="text-right">
-                            <button data-data="<?= esc_attr($data); ?>" class="btn btn-notificar-sorteados" disabled>
+                            <button data-data="<?= esc_attr($data); ?>" class="btn btn-notificar-sorteados mb-1 mb-md-0" disabled>
                                 <i class="fa fa-envelope" aria-hidden="true"></i> Confirmar Presença 
                             </button>
                             <button data-data="<?= esc_attr($data); ?>" class="btn btn-enviar-instrucoes" data-toggle="modal" data-target="#modal_<?= esc_attr($dataConf); ?>" data-postid="<?= $post_id; ?>" data-responsavel="<?= $responsavel; ?>">
@@ -344,8 +344,8 @@ function retorna_lista_cortesias_html($post_id, $data, $unica = false, $sancao =
                         <tr>
                             <th style="width: 1%;"><input type="checkbox" class="check-sorteados check-all" name="marcar-todos"></th>
                             <th style="width:25%">Nome Completo</th>
-                            <th>E-mails</th>
                             <th>Telefones</th>
+                            <th>E-mails</th>
                             <th>CPF</th>
                             <th>DRE/SME - UE/Setor</th>
                             <th>Opções</th>
@@ -445,7 +445,9 @@ function retorna_lista_cortesias_html($post_id, $data, $unica = false, $sancao =
                                         <td>
                                             <span class="nome">
                                                 <?= $i; ?>º 
-                                                <?= esc_html(strtoupper($linha['nome_completo'])); ?>                                                
+                                                <span class="nome-contato">
+                                                    <?= esc_html(strtoupper($linha['nome_completo'])); ?>
+                                                </span>
                                             </span>
                                             <span class="icone icone-user-<?= $id; ?>">
                                                 <?php $linha['tipo_contato'] != 0 ? print ' <img src="' . get_stylesheet_directory_uri() . '/img/' . $icones[$linha['tipo_contato']] . '" class="icone-contato">' : ''; ?>
@@ -455,8 +457,12 @@ function retorna_lista_cortesias_html($post_id, $data, $unica = false, $sancao =
                                                 <?= esc_html($localInscri); ?>
                                             </span>
                                         </td>
+                                        <td class="negrito">
+                                            <a class="link-telefone" href="tel:<?= esc_html($linha['celular']); ?>"><?= esc_html($linha['celular']); ?></a>
+                                            <br>
+                                            <a class="link-telefone" href="tel:<?= esc_html($linha['telefone_comercial']); ?>"><?= esc_html($linha['telefone_comercial']); ?></a>
+                                        </td>
                                         <td class="negrito"><span id="email-inst-<?= $id; ?>"><?= esc_html($linha['email_institucional']); ?></span><img src="<?= get_stylesheet_directory_uri(); ?>/img/icon_copy_16.png" class="copia-email-sorteio" id="copiar-email-inst-<?= $id; ?>"><br><span id="email-sec-<?= $id; ?>"><?= esc_html($linha['email_secundario']); ?></span><img src="<?= get_stylesheet_directory_uri(); ?>/img/icon_copy_16.png" class="copia-email-sorteio" id="copiar-email-sec-<?= $id; ?>"></td>
-                                        <td class="negrito"><?= esc_html($linha['celular']); ?><br><?= esc_html($linha['telefone_comercial']); ?></td>
                                         <td class="negrito"><?= esc_html($linha['cpf']); ?></td>
                                         <td class="negrito"><?= esc_html($linha['dre']); ?><br><?= esc_html($linha['unidade_setor']); ?></td>
                                         <td>
