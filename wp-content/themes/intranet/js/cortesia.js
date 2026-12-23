@@ -1222,3 +1222,82 @@ jQuery(function ($) {
 
     });
 });
+
+jQuery(function ($) {
+    
+    $(document).on('click', '.link-telefone', function (e) {
+        e.preventDefault();
+
+        const telefoneExibido = $(this).text().trim();
+        const nome = $(this).closest('tr.sorteado-item').find('.nome-contato').text().trim();
+        const primeiroNome = nome.split(/\s+/)[0];
+        const mensagem = primeiroNome ? `Olá, ${primeiroNome.charAt(0).toUpperCase() + primeiroNome.slice(1).toLowerCase()}!` : 'Olá!';
+        let telefone = telefoneExibido.replace(/\D/g, '');
+
+        if (telefone.length === 10 || telefone.length === 11) {
+            telefone = '55' + telefone;
+        }
+
+        if (!/^55[1-9]\d{9,10}$/.test(telefone)) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Telefone inválido',
+                text: 'O número de contato precisa conter o DDD e um telefone válido.',
+                confirmButtonText: 'Fechar'
+            });
+            return;
+        }
+
+        const dispositivoMovel = /Android|iPhone|iPad|iPod|IEMobile|Opera Mini/i.test(navigator.userAgent)
+            || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+        if (!dispositivoMovel) {
+            window.open('https://web.whatsapp.com/send?phone=' + telefone + '&text=' + encodeURIComponent(mensagem), '_blank', 'noopener,noreferrer');
+            return;
+        }
+
+        Swal.fire({
+            title: 'Entrar em contato utilizando',
+            input: 'radio',
+            inputValue: 'whatsapp',
+            inputOptions: {
+                whatsapp: `
+                    <i class="fab fa-whatsapp" aria-hidden="true"></i>
+                    <strong class="d-block">Mensagens</strong>
+                    <small>WhatsApp</small>
+                `,
+                telefone: `
+                    <i class="fa fa-phone" aria-hidden="true"></i>
+                    <strong class="d-block">Chamadas telefônicas</strong>
+                    <small>Telefone</small>
+                `
+            },
+            inputValidator: (value) => {
+                if (!value) {
+                    return 'Selecione uma opção de contato para continuar.';
+                }
+            },
+            showCloseButton: true,
+            showCancelButton: true,
+            confirmButtonText: 'Continuar',
+            confirmButtonColor: '#14447C',
+            cancelButtonText: 'Cancelar',
+            reverseButtons: true,
+            customClass: {
+                input: 'opcoes-contato',
+                popup: 'popup-opcoes-contato sem-borda',
+            }
+        }).then((result) => {
+            if (!result.isConfirmed) {
+                return;
+            }
+
+            if (result.value === 'whatsapp') {
+                window.open('https://wa.me/' + telefone + '?text=' + encodeURIComponent(mensagem), '_blank', 'noopener,noreferrer');
+            } else if (result.value === 'telefone') {
+                window.location.href = 'tel:+' + telefone;
+            }
+        });
+    });
+    
+});

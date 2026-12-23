@@ -1,13 +1,13 @@
 <tr class="sorteado-{ID} sorteado-item">
     <td><input type="checkbox" class="check-sorteados check-item" name="participantes-sorteados[]" value="{ID}" {DESABILITAR}></td>
     <td>
-        <span class="nome">{ORDEM}º {NOME}</span>
+        <span class="nome">{ORDEM}º <span class="nome-contato">{NOME}</span></span>
         <span class="icone icone-user-{ID}"> {ICONE-NOME}</span>
         <br>
         <span class="{TAG}">{PUBLICO}</span>
     </td>
+    <td class="negrito"><a class="link-telefone" href="tel:{CELULAR}">{CELULAR}</a><br><a class="link-telefone" href="tel:{TELEFONE}">{TELEFONE}</a></td>
     <td class="negrito"><span id="email-inst-{ID}">{EMAILINSTITUCIONAL}</span><img src="{DIRETORIO_URI}/img/icon_copy_16.png" class="copia-email-sorteio" id="copiar-email-inst-{ID}"><br><span id="email-sec-{ID}">{EMAILSECUNDARIO}</span><img src="{DIRETORIO_URI}/img/icon_copy_16.png" class="copia-email-sorteio" id="copiar-email-sec-{ID}"></td>
-    <td class="negrito">{CELULAR}<br>{TELEFONE}</td>
     <td class="negrito">{CPF}</td>
     <td class="negrito">{DRE}<br>{UNIDADE}</td>
     <td>

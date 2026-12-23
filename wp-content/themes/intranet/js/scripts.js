@@ -337,7 +337,53 @@ jQuery(function ($) {
     let instance = $table.DataTable({
         pageLength: 10,
         lengthChange: false,
-        ordering: false,
+        ordering: true,
+        order: [],
+        columnDefs: [
+            { targets: [0, 1, 2, 4, 5, 6, 7], orderable: false },
+            {
+                targets: 3,
+                type: 'num',
+                orderSequence: ['desc', 'asc'],
+                render: function (data, type) {
+                    if (type !== 'sort' && type !== 'type') {
+                        return data;
+                    }
+
+                    const meses = [
+                        'janeiro',
+                        'fevereiro',
+                        'março',
+                        'abril',
+                        'maio',
+                        'junho',
+                        'julho',
+                        'agosto',
+                        'setembro',
+                        'outubro',
+                        'novembro',
+                        'dezembro'
+                    ];
+                    const texto = $('<div>').html(data).text().toLowerCase();
+                    const dataEncontrada = texto.match(/(\d{1,2})\s+de\s+([a-zç]+)\s+de\s+(\d{4})/);
+
+                    if (!dataEncontrada) {
+                        return 0;
+                    }
+
+                    const mes = meses.indexOf(dataEncontrada[2]) + 1;
+
+                    if (mes === 0) {
+                        return 0;
+                    }
+
+                    const ano = Number(dataEncontrada[3]);
+                    const dia = Number(dataEncontrada[1]);
+
+                    return ano * 10000 + mes * 100 + dia;
+                }
+            }
+        ],
         paging: true,
         searching: false,
         info: false,
@@ -356,7 +402,6 @@ jQuery(function ($) {
         dom: 'rtip',
     });
 
-    $table.removeClass('dataTable');
     $table.removeClass('table-responsive');
 });
 
