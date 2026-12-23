@@ -6,7 +6,7 @@ wp_localize_script('scripts_js', 'ajax_obj', [
 ]);
 
 $historico_participante = new Historico_Participacoes();
-$user_cpf = get_user_cpf();
+$user_cpf = (string) get_user_cpf();
 $inscricoes_participante = [];
 $filtros = [];
 
@@ -225,7 +225,13 @@ function get_situacao_inscricao( object $inscricao ) {
             return null;
         }
 
-        $data_formatada = DateTime::createFromFormat( 'Ymd', $encerramento_inscricoes )->format( 'd/m/Y' );
+        $data_encerramento = DateTime::createFromFormat( 'Ymd', (string) $encerramento_inscricoes );
+
+        if ( $data_encerramento === false ) {
+            return null;
+        }
+
+        $data_formatada = $data_encerramento->format( 'd/m/Y' );
         $data_formatada = formatar_data_por_extenso( $data_formatada, false, false );
 
         if ( !$inscricoes_abertas ) {
