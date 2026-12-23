@@ -536,7 +536,7 @@ class SME_Historico_Acoes {
         $mais = count( $linhas ) > $limite;
         $mapa_acf = self::mapa_acf( $post_id );
         $rotulos = [ 'criou' => get_post_type( $post_id ) === 'cortesias' ? 'Criou a cortesia' : 'Criou o sorteio', 'publicou' => 'Publicou', 'alterou' => 'Alterou informações', 'sorteou' => 'Sorteou', 'resorteou' => 'Resorteou', 'confirmacao' => 'Enviou confirmação de presença', 'instrucoes' => 'Enviou instruções', 'divulgacao' => 'Alterou divulgação de resultado' ];
-        echo '<p>Horários de Brasília. Histórico disponível a partir da implantação.</p><table class="widefat striped"><thead><tr><th>Login</th><th>Ações Realizadas</th><th>Data</th></tr></thead><tbody>';
+        echo '<table class="widefat striped"><thead><tr><th>Login</th><th>Ações Realizadas</th><th>Data</th></tr></thead><tbody>';
         $exibidos = 0;
         foreach ( array_slice( $linhas, 0, $limite ) as $linha ) {
             $detalhes = json_decode( $linha->detalhes, true ) ?: [];
