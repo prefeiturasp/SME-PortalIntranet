@@ -230,7 +230,7 @@
 		});
 	</script>
 <?php endif; ?>
-<?php if($_GET['conf-expirado'] == '1'): ?>
+<?php if( isset( $_GET['conf-expirado'] ) && $_GET['conf-expirado'] == '1'): ?>
 	<script>
 		Swal.fire({
 			icon: 'info',
@@ -239,9 +239,9 @@
 		});
 	</script>
 <?php endif; ?>
-<?php if($_GET['conf-expirado'] == '2'):
+<?php if( isset( $_GET['conf-expirado'] ) && $_GET['conf-expirado'] == '2' ):
 
-	$tipo = $_GET['tipo'];
+	$tipo = isset( $_GET['tipo'] ) ? $_GET['tipo'] : null;
 	if($tipo == 'premio'): 
 		$mensagem = 'Este link não está mais ativo, pois o prazo para confirmação expirou. Sentimos muito, mas a oportunidade vinculada a este sorteio foi disponibilizada para outro participante. Fique atento(a) aos próximos sorteios!';
 	elseif($tipo == 'cortesia'):

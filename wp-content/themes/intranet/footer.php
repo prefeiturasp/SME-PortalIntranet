@@ -80,7 +80,7 @@
 </div>
 <?php
 	$user = get_current_user_id();
-	if($_GET['feedback'] && $user){
+	if( isset( $_GET['feedback'] ) && $_GET['feedback'] && $user ){
 		update_user_meta( $user, 'feed_resp', 1 );
 	}
 	$modal = get_field('ativar_modal');
@@ -823,7 +823,7 @@
 		
 	});
 </script>
-<?php if($_GET['updated']): ?>
+<?php if( isset( $_GET['updated'] ) && $_GET['updated'] ): ?>
 	<script>
 		Swal.fire({
 			icon: 'success',
@@ -832,7 +832,7 @@
 		});
 	</script>
 <?php endif; ?>
-<?php if($_GET['publicacao'] == 'success'): ?>
+<?php if( isset( $_GET['publicacao'] ) && $_GET['publicacao'] == 'success'): ?>
 	<script>
 		Swal.fire({
 			icon: 'success',
@@ -841,9 +841,11 @@
 		});
 	</script>
 <?php endif; ?>
-<?php if($_GET['expirado'] == '1'):
+<?php if( isset( $_GET['expirado'] ) && $_GET['expirado'] == '1'):
 		$dataSorteio = '';
-		if($_GET['evento'] && $_GET['evento'] != ''){
+		$postType = null;
+		$texto = '';
+		if( isset( $_GET['evento'] ) && $_GET['evento'] && $_GET['evento'] != '' ){
 			$dataSorteio = obter_ultima_data_sorteio( $_GET['evento'] );
 			$postType = get_post_type( $_GET['evento'] );
 		}
@@ -864,7 +866,7 @@
 		});
 	</script>
 <?php endif; ?>
-<?php if($_GET['expirado'] == '2'): ?>
+<?php if( isset( $_GET['expirado'] ) && $_GET['expirado'] == '2' ): ?>
 	<script>
 		Swal.fire({
 			icon: 'warning',
@@ -873,7 +875,7 @@
 		});
 	</script>
 <?php endif; ?>
-<?php if($_GET['expirado'] == '3'): ?>
+<?php if( isset( $_GET['expirado'] ) && $_GET['expirado'] == '3' ): ?>
 	<script>
 		Swal.fire({
 			icon: 'warning',
@@ -882,7 +884,7 @@
 		});
 	</script>
 <?php endif; ?>
-<?php if($_GET['expirado'] == '4'): ?>
+<?php if( isset( $_GET['expirado'] ) && $_GET['expirado'] == '4' ): ?>
 	<script>
 		Swal.fire({
 			icon: 'warning',
@@ -891,7 +893,7 @@
 		});
 	</script>
 <?php endif; ?>
-<?php if($_GET['conf-expirado'] == '1'): ?>
+<?php if( isset( $_GET['conf-expirado'] ) && $_GET['conf-expirado'] == '1' ): ?>
 	<script>
 		Swal.fire({
 			icon: 'info',
@@ -900,9 +902,9 @@
 		});
 	</script>
 <?php endif; ?>
-<?php if($_GET['conf-expirado'] == '2'):
+<?php if( isset( $_GET['conf-expirado'] ) && $_GET['conf-expirado'] == '2'):
 
-	$tipo = $_GET['tipo'];
+	$tipo = isset( $_GET['tipo'] ) ? $_GET['tipo'] : null;
 	if($tipo == 'premio'): 
 		$mensagem = 'Este link não está mais ativo, pois o prazo para confirmação expirou. Sentimos muito, mas a oportunidade vinculada a este sorteio foi disponibilizada para outro participante. Fique atento(a) aos próximos sorteios!';
 	elseif($tipo == 'cortesia'):
@@ -920,7 +922,7 @@
 	</script>
 	
 <?php endif; ?>
-<?php if($_GET['confirmacao'] == '1'): ?>
+<?php if( isset( $_GET['confirmacao'] ) && $_GET['confirmacao'] == '1'): ?>
 	<script>
 		Swal.fire({
 			icon: 'success',
@@ -929,9 +931,9 @@
 		});
 	</script>
 <?php endif; ?>
-<?php if($_GET['confirmacao'] == '2'): ?>
+<?php if( isset( $_GET['confirmacao'] ) && $_GET['confirmacao'] == '2' ): ?>
 	<?php 
-		$tipo = $_GET['tipo'];
+		$tipo = isset( $_GET['tipo'] ) ? $_GET['tipo'] : null;
 		if($tipo == 'premio' || $tipo == 'cortesia'): 
 			$mensagem = 'A oportunidade será disponibilizada para outro participante. Obrigado pela participação!';
 		else:
@@ -946,7 +948,7 @@
 		});
 	</script>
 <?php endif; ?>
-<?php if($_GET['confirmacao'] == '3'):
+<?php if( isset( $_GET['confirmacao'] ) && $_GET['confirmacao'] == '3' ):
 	$mensagem = ( isset( $_GET['tipo'] ) && $_GET['tipo'] == 'cortesia' )
 		? 'Esse link não está mais ativo porque você já confirmou ou cancelou sua participação. Se já confirmou, fique tranquilo(a): em breve você receberá um novo e-mail com as instruções.'
 		: 'Esse link não está mais ativo porque você já confirmou ou cancelou sua presença. Se já confirmou, fique tranquilo(a): em breve você receberá um novo e-mail com as instruções.'
@@ -959,7 +961,7 @@
 		});
 	</script>
 <?php endif; ?>
-<?php if( $_GET['sucesso'] == '1' && !isset($_GET['acao']) ): ?>
+<?php if( ( isset( $_GET['sucesso'] ) && $_GET['sucesso'] == '1' ) && !isset($_GET['acao']) ): ?>
 	<script>
 		Swal.fire({
 			icon: 'success',
@@ -968,7 +970,7 @@
 		});
 	</script>
 <?php endif; ?>
-<?php if($_GET['sucesso'] == '1' && isset($_GET['acao']) && $_GET['acao'] == 'curriculo_enviado'): ?>
+<?php if( ( isset( $_GET['sucesso'] ) && $_GET['sucesso'] == '1' ) && isset($_GET['acao']) && $_GET['acao'] == 'curriculo_enviado' ): ?>
 	<script>
 		Swal.fire({
 			icon: 'success',
@@ -977,7 +979,7 @@
 		});
 	</script>
 <?php endif; ?>
-<?php if($_GET['sucesso'] == '1' && isset($_GET['acao']) && $_GET['acao'] == 'rascunho_salvo'): ?>
+<?php if( ( isset( $_GET['sucesso'] ) && $_GET['sucesso'] == '1' ) && isset($_GET['acao']) && $_GET['acao'] == 'rascunho_salvo'): ?>
 	<script>
 		Swal.fire({
 			icon: 'success',
