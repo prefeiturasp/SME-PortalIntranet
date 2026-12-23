@@ -252,7 +252,7 @@ class SME_Historico_Acoes {
                 continue;
             }
             $valores['meta:' . $chave] = $descricao + [ 'valor' => array_map( 'maybe_unserialize', $lista ) ];
-            if ( ( $descricao['formato'] ?? '' ) === 'responsavel' || strpos( $descricao['formato'] ?? '', 'termo:' ) === 0 ) {
+            if ( in_array( $descricao['formato'] ?? '', [ 'responsavel', 'usuario' ], true ) || strpos( $descricao['formato'] ?? '', 'termo:' ) === 0 ) {
                 $valores['meta:' . $chave]['texto'] = self::texto_valor( $valores['meta:' . $chave]['valor'], $descricao['formato'] );
             }
         }
@@ -302,6 +302,8 @@ class SME_Historico_Acoes {
                 $formato = 'termo:post_tag';
             } elseif ( $tipo === 'taxonomy' && !empty( $campo['taxonomy'] ) && is_string( $campo['taxonomy'] ) ) {
                 $formato = 'termo:' . $campo['taxonomy'];
+            } elseif ( $tipo === 'user' || $campo['name'] === 'responsavel_noticia' ) {
+                $formato = 'usuario';
             }
             $mapa[] = [ 'padrao' => '~^' . $nome . '$~D', 'grupo' => $secao, 'campo' => $rotulo, 'ignorar' => $tipo === 'password', 'formato' => $formato ];
             $filho = $nome . ( in_array( $tipo, [ 'repeater', 'flexible_content' ], true ) ? '_[0-9]+_' : '_' );
@@ -329,6 +331,9 @@ class SME_Historico_Acoes {
                 }
                 return [ 'grupo' => $campo['grupo'], 'campo' => $rotulo, 'formato' => $campo['formato'] ?? '' ];
             }
+        }
+        if ( $chave === 'responsavel_noticia' ) {
+            return [ 'grupo' => 'Atribuir responsável', 'campo' => 'Responsável pela notícia', 'formato' => 'usuario' ];
         }
         $conhecidos = [ '_thumbnail_id' => 'Imagem destacada', '_wp_page_template' => 'Modelo da página', 'exibe_resultado_pagina' => 'Divulgação do resultado', 'local' => 'Local' ];
         if ( isset( $conhecidos[$chave] ) ) {
@@ -657,6 +662,13 @@ class SME_Historico_Acoes {
             }, $valor ) );
         }
         if ( is_string( $valor ) || is_int( $valor ) ) {
+            if ( $formato === 'usuario' && ctype_digit( (string) $valor ) ) {
+                if ( (int) $valor === 0 ) {
+                    return '(vazio)';
+                }
+                $usuario = get_userdata( (int) $valor );
+                return $usuario ? ( $usuario->display_name ?: $usuario->user_login ) : 'Usuário indisponível (ID: ' . $valor . ')';
+            }
             if ( strpos( $formato ?? '', 'termo:' ) === 0 && ctype_digit( (string) $valor ) && (int) $valor > 0 ) {
                 $termo = get_term( (int) $valor, substr( $formato, 6 ) );
                 return $termo && !is_wp_error( $termo ) ? $termo->name : 'Local/termo indisponível (ID: ' . $valor . ')';
