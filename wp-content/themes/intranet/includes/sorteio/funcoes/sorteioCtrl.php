@@ -847,6 +847,7 @@ function processa_ajax_sortear(){//** OK */
 				wp_send_json( [ 'res' => false, 'msg' => $numSorteados->get_error_message() ] );
 			}
 
+			$ids_sorteados_gravados = [];
 			foreach($resultados as $item){
 				foreach($numSorteados as $num){
 					if($num == $item['id']){
@@ -857,8 +858,21 @@ function processa_ajax_sortear(){//** OK */
 						);
 						$where = array('id' => $num);
 						$res = $wpdb->update( $tabela, $data, $where);
+						if ( $res === 1 ) {
+							$ids_sorteados_gravados[] = (int) $num;
+						}
 					}
 				}
+			}
+
+			if ( count( $ids_sorteados_gravados ) === (int) $qtdSorteio ) {
+				SME_Historico_Acoes::registrar( $idPost, $tipo == 1 ? 'sorteou' : 'resorteou', [
+					'quantidade' => count( $ids_sorteados_gravados ),
+					'inscricoes' => $ids_sorteados_gravados,
+					'data_evento' => $data_formatada,
+					'tipo_evento' => $tipo_evento,
+					'premio' => $premio,
+				] );
 			}
 
 			$data_unica = $tipo_evento === 'periodo';

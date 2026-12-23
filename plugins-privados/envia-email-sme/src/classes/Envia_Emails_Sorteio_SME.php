@@ -707,10 +707,15 @@ class Envia_Emails_Sorteio_SME {
         }
 
         if ( $anexo ) {
-            return wp_mail( $destinatarios, $assunto, $tema_email, $headers, (array) $anexo );
+            $enviado = wp_mail( $destinatarios, $assunto, $tema_email, $headers, (array) $anexo );
         } else {
-            return wp_mail( $destinatarios, $assunto, $tema_email, $headers );
+            $enviado = wp_mail( $destinatarios, $assunto, $tema_email, $headers );
         }
+        if ( $enviado ) {
+            // O tema consolida os destinatários em uma ação por processamento do editor.
+            do_action( 'sme_email_sorteio_enviado', $this->idEvento, $this->idInscrito, $this->tipoEnvio );
+        }
+        return $enviado;
     }
 
     public static function notifica_acao_inscrito( int $idInscrito, string $acao, $tipoEvento = 'sorteio' ) {

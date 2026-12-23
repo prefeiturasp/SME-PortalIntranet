@@ -11,6 +11,18 @@ body {
     background: #fff;
 }
 
+/* Oculta apenas os painéis; os recursos de autor e revisões continuam ativos. */
+body.post-php.post-type-post #authordiv,
+body.post-php.post-type-post #revisionsdiv,
+body.post-new-php.post-type-post #authordiv,
+body.post-new-php.post-type-post #revisionsdiv,
+body.post-php.post-type-cortesias #authordiv,
+body.post-php.post-type-cortesias #revisionsdiv,
+body.post-new-php.post-type-cortesias #authordiv,
+body.post-new-php.post-type-cortesias #revisionsdiv {
+    display: none !important;
+}
+
 
 /*Cabeçalho do acf*/
 
