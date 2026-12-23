@@ -5703,6 +5703,7 @@ function obter_data_com_timezone( $formato = 'd/m/Y H:i:s', $timezone = 'UTC' ) 
 //#################################################################################//
 //############################### FUNÇÕES DO SORTEIO ##############################//
 //#################################################################################//
+include_once get_template_directory() . '/includes/historico-acoes.php';
 include_once get_template_directory() . '/includes/sorteio/funcoes/sorteioCtrl.php';
 include_once get_template_directory() . '/includes/sorteio/funcoes/responsaveis-entrega.php';
 //#################################################################################//
@@ -10414,6 +10415,7 @@ function definir_ordem_metaboxes_sorteios( $ordem ) {
             $lista_sorteados,       //Lista de participantes sorteados
             $lista_inscritos,       //Lista de participantes inscritos
             $historico_emails,      //Histórico de e-mails
+            'sme-historico-acoes',
             'authordiv',
             'revisionsdiv',
             'commentsdiv'
@@ -10462,6 +10464,7 @@ function definir_ordem_metaboxes_cortesias( $ordem ) {
             $informacoes_evento,
             $participantes_inscritos,
             $historico_emails,
+            'sme-historico-acoes',
             'authordiv',
             'revisionsdiv',
             'commentsdiv'
