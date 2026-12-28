@@ -10488,3 +10488,197 @@ add_action( 'admin_menu', 'ocultar_submenu_categorias_sorteios', 999 );
 function ocultar_submenu_categorias_sorteios() {
     remove_submenu_page( 'edit.php', 'edit-tags.php?taxonomy=category' );
 }
+
+// Registra a taxonomia de Subtipos de evento
+add_action('init', 'registrar_tax_subtipos_evento');
+function registrar_tax_subtipos_evento() {
+    
+    register_taxonomy('subtipo_evento', ['post', 'cortesias'], [
+        'labels' => [
+            'name' => 'Subtipos de Evento',
+            'singular_name' => 'Subtipo de Evento',
+            'search_items' => 'Buscar subtipos de evento',
+            'all_items' => 'Todos os subtipos de evento',
+            'edit_item' => 'Editar subtipo de evento',
+            'update_item' => 'Atualizar subtipo de evento',
+            'add_new_item' => 'Adicionar novo subtipo de evento',
+            'new_item_name' => 'Nome do novo subtipo de evento',
+        ],
+        'public' => true,
+        'hierarchical' => false,
+        'show_ui' => true,
+        'show_in_rest' => true,
+        'show_in_quick_edit' => false,
+        'meta_box_cb' => false,
+        'capabilities' => [
+            'manage_terms' => 'manage_options',
+            'edit_terms' => 'manage_options',
+            'delete_terms' => 'manage_options',
+            'assign_terms' => 'edit_posts',
+        ],
+    ]);
+}
+
+// Alterar texto de ajuda da descrição e nome do subtipo de evento 
+add_filter('gettext', 'alterar_texto_ajuda_descricao_subtipo_evento', 20, 3);
+function alterar_texto_ajuda_descricao_subtipo_evento($translated_text, $text, $domain) {
+    
+    if (is_admin() && isset($_GET['taxonomy']) && $_GET['taxonomy'] === 'subtipo_evento') {
+        if ($translated_text === 'A descrição não está em destaque por padrão, entretanto alguns temas podem mostrá-la.') {
+            return 'Insira uma breve descrição sobre esse subtipo de evento (uso interno, opcional).';
+        }
+
+		if ($translated_text === 'O nome é como aparece em seu site.') {
+            return 'Esse nome será exibido como o subtipo do evento nas notícias de sorteio e ordens de inscrição.';
+        }
+    }
+    return $translated_text;
+}
+
+// Retorna as opções no formato ID => nome, conforme o vínculo cadastrado no tipo.
+function get_opcoes_subtipos_evento( $tipo_id ) {
+
+    if ( !$tipo_id ) {
+        return [];
+    }
+
+    $ids = get_field( 'subtipos_evento_permitidos', 'genero_' . absint( $tipo_id ), false );
+    $ids = array_filter( array_map( 'absint', (array) $ids ) );
+
+    if ( !$ids ) {
+        return [];
+    }
+
+    $opcoes = get_terms([
+        'taxonomy' => 'subtipo_evento',
+        'hide_empty' => false,
+        'include' => $ids,
+        'fields' => 'id=>name',
+    ]);
+
+    return is_wp_error( $opcoes ) ? [] : $opcoes;
+}
+
+// Usa o tipo enviado no formulário; na abertura da edição, usa o tipo salvo.
+function get_tipo_evento_atual( $post_id = false ) {
+
+    $post_id = $post_id ?: acf_get_form_data( 'post_id' );
+    $tipo_id = get_field( 'genero_taxo', $post_id, false );
+
+    if ( isset( $_POST['acf'] ) && is_array( $_POST['acf'] ) ) {
+
+        foreach ( $_POST['acf'] as $chave => $valor ) {
+            $campo = acf_get_field( $chave );
+
+            if ( $campo && $campo['name'] === 'genero_taxo' ) {
+                $tipo_id = $valor;
+                break;
+            }
+        }
+    }
+
+    return absint( is_array( $tipo_id ) ? reset( $tipo_id ) : $tipo_id );
+}
+
+// Carrega as opções e os valores já selecionados ao abrir a edição.
+add_filter( 'acf/load_field/name=subtipos_evento', 'carregar_subtipos_evento' );
+function carregar_subtipos_evento( $campo ) {
+
+    $tipo_id = get_tipo_evento_atual();
+    $campo['choices'] = get_opcoes_subtipos_evento( $tipo_id );
+
+    return $campo;
+}
+
+// Impede o envio de subtipos que não pertencem ao tipo selecionado.
+add_filter( 'acf/validate_value/name=subtipos_evento', 'validar_subtipos_evento', 10, 2 );
+function validar_subtipos_evento( $valido, $valor ) {
+
+    if ( $valido !== true || empty( $valor ) ) {
+        return $valido;
+    }
+
+    $tipo_id = get_tipo_evento_atual();
+    $permitidos = array_keys( get_opcoes_subtipos_evento( $tipo_id ) );
+    $selecionados = array_map( 'absint', (array) $valor );
+
+    if ( array_diff( $selecionados, $permitidos ) ) {
+        return 'Selecione apenas subtipos pertencentes ao Tipo de evento selecionado.';
+    }
+
+    return $valido;
+}
+
+// Sincroniza o campo Seleção do ACF com os termos da taxonomia do evento.
+add_filter( 'acf/update_value/name=subtipos_evento', 'salvar_subtipos_evento', 10, 2 );
+function salvar_subtipos_evento( $valor, $post_id ) {
+
+    $tipo_id = get_tipo_evento_atual( $post_id );
+    $permitidos = array_keys( get_opcoes_subtipos_evento( $tipo_id ) );
+    $selecionados = array_map( 'absint', (array) $valor );
+    $ids = array_values( array_intersect( $selecionados, $permitidos ) );
+
+    if ( is_numeric( $post_id ) && in_array( get_post_type( $post_id ), ['post', 'cortesias'], true ) ) {
+        wp_set_object_terms( (int) $post_id, $ids, 'subtipo_evento' );
+    }
+
+    return $ids;
+}
+
+// Atualiza as opções na tela quando o usuário troca o Tipo de evento.
+add_action( 'acf/input/admin_footer', 'filtrar_subtipos_evento' );
+function filtrar_subtipos_evento() {
+
+    $screen = get_current_screen();
+
+    if ( !$screen || $screen->base !== 'post' || !in_array( $screen->post_type, ['post', 'cortesias'], true ) ) {
+        return;
+    }
+
+    $mapa_subtipos = [];
+    $tipos_evento = get_terms([
+        'taxonomy' => 'genero',
+        'hide_empty' => false,
+    ]);
+
+    if ( !is_wp_error( $tipos_evento ) ) {
+
+        foreach ( $tipos_evento as $tipo ) {
+            $mapa_subtipos[$tipo->term_id] = get_opcoes_subtipos_evento($tipo->term_id);
+        }
+    }
+    ?>
+    <script>
+    acf.addAction('ready', function () {
+
+        const tipos = <?php echo wp_json_encode( $mapa_subtipos ); ?>;
+        const campoTipo = acf.getFields({ name: 'genero_taxo' })[0];
+        const campoSubtipos = acf.getFields({ name: 'subtipos_evento' })[0];
+
+        if (!campoTipo || !campoSubtipos) {
+            return;
+        }
+
+        const $select = campoSubtipos.$input();
+
+        function atualizarSubtipos() {
+            
+            const valorTipo = campoTipo.val();
+            const tipoId = Array.isArray(valorTipo) ? valorTipo[0] : valorTipo;
+            const opcoes = tipos[tipoId] || {};
+            const selecionados = ($select.val() || []).map(String);
+
+            // Preserva apenas seleções que também pertencem ao novo tipo.
+            $select.empty();
+            Object.entries(opcoes).forEach(function ([id, nome]) {
+                $select.append(new Option(nome, id, false, selecionados.includes(id)));
+            });
+            $select.trigger('change');
+        }
+
+        campoTipo.$el.on('change', atualizarSubtipos);
+        atualizarSubtipos();
+    });
+    </script>
+    <?php
+}
