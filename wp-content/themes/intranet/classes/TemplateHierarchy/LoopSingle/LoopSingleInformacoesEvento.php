@@ -26,6 +26,7 @@ class LoopSingleInformacoesEvento extends LoopSingle
             $dataEvento = obter_datas_evento_formatadas( get_the_ID() );
             $dataLimite = get_field('enc_inscri');
             $genero = get_field('genero_taxo', get_the_ID()); // Tipo de evento
+            $subtipos = get_the_terms( get_the_ID(), 'subtipo_evento' );
             $duracao = get_field('duracao');
             $class_indicativa = get_field('class_indicativa');
             $local = get_field('local');
@@ -119,6 +120,14 @@ class LoopSingleInformacoesEvento extends LoopSingle
                     echo '<tr>';
                         echo '<td class="align-top"><i class="fa fa-ticket" aria-hidden="true"></i></td>';
                         echo '<td><strong>Tipo de Evento: </strong>' . $genero->name . '</td>';
+                    echo '</tr>';
+                    echo '<tr><td colspan="2"><span class="divisor"></span></td></tr>';
+                }
+
+                if ( $subtipos && !is_wp_error( $subtipos ) ) {
+                    echo '<tr>';
+                        echo '<td class="align-top"><i class="fa fa-ticket" aria-hidden="true"></i></td>';
+                        echo '<td><strong>Subtipo(s) de Evento: </strong>' . esc_html( implode( ', ', wp_list_pluck( $subtipos, 'name' ) ) ) . '</td>';
                     echo '</tr>';
                     echo '<tr><td colspan="2"><span class="divisor"></span></td></tr>';
                 }
