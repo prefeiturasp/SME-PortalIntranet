@@ -39,7 +39,12 @@ class LoadDependences
 		
 		//construtor
 		if(!is_admin()){
-			wp_register_style('construtor', STM_THEME_URL . 'classes/assets/css/construtor.css');
+			wp_register_style(
+				'construtor',
+				STM_THEME_URL . 'classes/assets/css/construtor.css',
+				array(),
+				filemtime( get_template_directory() . '/classes/assets/css/construtor.css' )
+			);
 			wp_enqueue_style('construtor');
 		}
 		

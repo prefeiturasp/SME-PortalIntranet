@@ -10542,7 +10542,10 @@ function get_opcoes_subtipos_evento( $tipo_id ) {
         return [];
     }
 
-    $ids = get_field( 'subtipos_evento_permitidos', 'genero_' . absint( $tipo_id ), false );
+    $ids = get_field( 'subtipo_evento', 'genero_' . absint( $tipo_id ), false );
+    if ( $ids === false || $ids === null ) {
+        $ids = get_field( 'subtipos_evento_permitidos', 'genero_' . absint( $tipo_id ), false );
+    }
     $ids = array_filter( array_map( 'absint', (array) $ids ) );
 
     if ( !$ids ) {
