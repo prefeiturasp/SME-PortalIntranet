@@ -16,6 +16,22 @@
         'hide_empty' => false
     ]);
 
+    $tax_tipo_eventos = is_wp_error( $tax_tipo_eventos ) ? [] : $tax_tipo_eventos;
+    $mapa_subtipos = [];
+    foreach ( $tax_tipo_eventos as $tax_tipo ) {
+        $mapa_subtipos[$tax_tipo->term_id] = get_opcoes_subtipos_evento( $tax_tipo->term_id );
+    }
+
+    $tipo_evento_selecionado = isset( $_GET['tipo-evento'] ) && is_scalar( $_GET['tipo-evento'] )
+        ? absint( $_GET['tipo-evento'] ) : 0;
+    $opcoes_subtipos = $mapa_subtipos[$tipo_evento_selecionado] ?? [];
+    $subtipos_solicitados = isset( $_GET['subtipo-evento'] ) ? (array) $_GET['subtipo-evento'] : [];
+    $subtipos_solicitados = array_map( 'absint', array_filter( $subtipos_solicitados, 'is_scalar' ) );
+    $subtipos_evento_selecionados = array_values( array_intersect(
+        array_keys( $opcoes_subtipos ),
+        $subtipos_solicitados
+    ) );
+
     function formatar_data($data_original) {
         if (empty($data_original)) return '';
         
@@ -112,7 +128,7 @@
                     <form action="<?= $pagBusca; ?>" method="get" class="filtro-sorteios">
                 
                         <div class="form-row mb-2">
-                            <div class="col-md-6">
+                            <div class="col-md-4">
                                 <label for="nome-evento-ativo" class="form-label">Busque pelo Nome do Evento</label>
                                 <input type="text" class="form-control" name="nome-evento" id="nome-evento-ativo" placeholder="Digite o nome ou parte do nome do evento" value="<?php echo isset($_GET['nome-evento']) ? esc_attr($_GET['nome-evento']) : ''; ?>">
 
@@ -121,7 +137,7 @@
                                 </div>
                             </div>
                             
-                            <div class="col-md-6">
+                            <div class="col-md-4">
                                 <label for="tipo-evento-ativo" class="form-label">Tipo de Evento</label>
                                 <select class="form-control select-tipo-evento" id="tipo-evento-ativo" name="tipo-evento">
                                     <option value="">Tipo de Evento</option>
@@ -136,6 +152,16 @@
                                         <?php endforeach; ?>
                                     <?php endif; ?>
                                 </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="subtipo-evento-ativo" class="form-label">Subtipo(s) de evento</label>
+                                <div class="subtipo-evento-controle">
+                                    <select class="form-control select-subtipo-evento" id="subtipo-evento-ativo" name="subtipo-evento[]" multiple <?php disabled( empty( $opcoes_subtipos ) ); ?>>
+                                        <?php foreach ( $opcoes_subtipos as $subtipo_id => $subtipo_nome ) : ?>
+                                            <option value="<?php echo esc_attr( $subtipo_id ); ?>" <?php selected( in_array( $subtipo_id, $subtipos_evento_selecionados, true ) ); ?>><?php echo esc_html( $subtipo_nome ); ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
                             </div>
                         </div>
 
@@ -214,7 +240,7 @@
                     <form action="<?= $pagBusca; ?>" method="get" class="filtro-sorteios">
 
                         <div class="form-row mb-2">
-                            <div class="col-md-6">
+                            <div class="col-md-4">
                                 <label for="nome-evento" class="form-label">Busque pelo Nome do Evento</label>
                                 <input type="text" class="form-control" name="nome-evento" id="nome-evento" placeholder="Digite o nome ou parte do nome do evento" value="<?php echo isset($_GET['nome-evento']) ? esc_attr($_GET['nome-evento']) : ''; ?>">
 
@@ -223,7 +249,7 @@
                                 </div>
                             </div>
 
-                            <div class="col-md-6">
+                            <div class="col-md-4">
                                 <label for="tipo-evento-encerrado" class="form-label">Tipo de Evento</label>
                                 <select class="form-control select-tipo-evento" id="tipo-evento-encerrado" name="tipo-evento">
                                     <option value="">Tipo de Evento</option>
@@ -238,6 +264,16 @@
                                         <?php endforeach; ?>
                                     <?php endif; ?>
                                 </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="subtipo-evento-encerrado" class="form-label">Subtipo(s) de evento</label>
+                                <div class="subtipo-evento-controle">
+                                    <select class="form-control select-subtipo-evento" id="subtipo-evento-encerrado" name="subtipo-evento[]" multiple <?php disabled( empty( $opcoes_subtipos ) ); ?>>
+                                        <?php foreach ( $opcoes_subtipos as $subtipo_id => $subtipo_nome ) : ?>
+                                            <option value="<?php echo esc_attr( $subtipo_id ); ?>" <?php selected( in_array( $subtipo_id, $subtipos_evento_selecionados, true ) ); ?>><?php echo esc_html( $subtipo_nome ); ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
                             </div>
                         </div>
 
@@ -515,6 +551,11 @@
         }
     }
 
+    if ( $subtipos_evento_selecionados ) {
+        $nomes_subtipos = array_intersect_key( $opcoes_subtipos, array_flip( $subtipos_evento_selecionados ) );
+        $partes_texto[] = ( $partes_texto ? '| ' : '' ) . esc_html( implode( ', ', $nomes_subtipos ) );
+    }
+
     // Monta o texto final se houver filtros
     if (!empty($partes_texto)) {
         if($_GET['filtro'] == 'aberto'){
@@ -609,6 +650,17 @@
                         );
                     }
                     
+                    if ( $subtipos_evento_selecionados ) {
+                        $filtro_subtipo = array(
+                            'taxonomy' => 'subtipo_evento',
+                            'field' => 'term_id',
+                            'terms' => $subtipos_evento_selecionados,
+                            'operator' => 'IN',
+                        );
+                        $args_for_query1['tax_query'][] = $filtro_subtipo;
+                        $args_for_query2['tax_query'][] = $filtro_subtipo;
+                    }
+
                     if( isset($_GET['dataInicio']) && $_GET['dataInicio'] != '' && isset($_GET['dataFim']) && $_GET['dataFim'] != ''){
                         $data_inicial = $_GET['dataInicio'] . ' 00:00:00';
                         $data_final   = $_GET['dataFim'] . ' 23:59:59';
@@ -1010,6 +1062,52 @@
             }
         }); 
 
+        const subtiposPorTipo = <?php echo wp_json_encode( $mapa_subtipos, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?>;
+
+        function placeholderSubtipo(tipoId, opcoes) {
+            if (!tipoId) {
+                return 'Selecione primeiro um Tipo de Evento';
+            }
+            return Object.keys(opcoes).length ? 'Subtipo(s) de evento' : 'Nenhum subtipo associado a este tipo';
+        }
+
+        function inicializarSubtipo(campo, tipoId, opcoes) {
+            campo.select2({
+                placeholder: placeholderSubtipo(tipoId, opcoes),
+                allowClear: true,
+                closeOnSelect: false,
+                dropdownParent: campo.closest('.subtipo-evento-controle'),
+                dropdownCssClass: 'subtipos-evento-dropdown',
+                width: '100%',
+                language: {
+                    noResults: function () {
+                        return 'Nenhum subtipo de evento encontrado';
+                    }
+                }
+            });
+        }
+
+        jQuery('.select-subtipo-evento').each(function () {
+            const campo = jQuery(this);
+            const tipoId = campo.closest('form').find('.select-tipo-evento').val();
+            inicializarSubtipo(campo, tipoId, subtiposPorTipo[tipoId] || {});
+        });
+
+        jQuery('.select-tipo-evento').on('change', function () {
+            const tipoId = jQuery(this).val();
+            const opcoes = subtiposPorTipo[tipoId] || {};
+            const campo = jQuery(this).closest('form').find('.select-subtipo-evento');
+
+            campo.select2('destroy');
+            campo.empty();
+            Object.entries(opcoes).forEach(function ([id, nome]) {
+                campo.append(new Option(nome, id));
+            });
+            campo.prop('disabled', !tipoId || !Object.keys(opcoes).length);
+            inicializarSubtipo(campo, tipoId, opcoes);
+            campo.val([]).trigger('change');
+        });
+
         jQuery('.tab-pane.active .select2-search').trigger('change.select2');
 
         // Validação de datas
@@ -1074,9 +1172,22 @@
             const params = new URLSearchParams(window.location.search);
             const page =  jQuery('.tab-pane.active form').attr('action');
 
+            // Remove valores anteriores antes de copiar a seleção atual do formulário.
+            params.delete('tipo-evento');
+            params.delete('subtipo-evento');
+            Array.from(params.keys()).forEach(function (chave) {
+                if (chave.startsWith('subtipo-evento[')) {
+                    params.delete(chave);
+                }
+            });
+
             jQuery('.tab-pane.active form').not('[type="hidden"]').serializeArray().forEach(field => {
                 if (field.value) {
-                    params.set(field.name, field.value);
+                    if (field.name === 'subtipo-evento[]') {
+                        params.append(field.name, field.value);
+                    } else {
+                        params.set(field.name, field.value);
+                    }
                 }
             });
 

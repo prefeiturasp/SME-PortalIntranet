@@ -2483,6 +2483,154 @@ form#commentform {
     color: #6F6C90;
 }
 
+/* Mantém o filtro múltiplo na mesma altura dos outros campos. */
+#filtro-eventos .select-subtipo-evento + .select2-container .select2-selection--multiple {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: calc(2.25rem + 2px) !important;
+    min-height: calc(2.25rem + 2px) !important;
+    max-height: calc(2.25rem + 2px) !important;
+    overflow: hidden;
+    padding: 0 28px 0 8px;
+    border: 1px solid #ced4da;
+    border-radius: 6px;
+    background-color: #fff;
+    font-size: 14px;
+    color: #495057;
+}
+
+#filtro-eventos .select-subtipo-evento + .select2-container--focus .select2-selection--multiple {
+    border-color: #80bdff;
+    box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, .25);
+}
+
+#filtro-eventos .select-subtipo-evento + .select2-container--disabled .select2-selection--multiple {
+    background-color: #e9ecef;
+    cursor: not-allowed;
+}
+
+#filtro-eventos .select-subtipo-evento + .select2-container .select2-selection__rendered {
+    display: flex;
+    flex: 0 1 auto;
+    gap: 4px;
+    align-items: center;
+    max-width: calc(100% - 28px);
+    margin: 0;
+    padding: 0;
+    overflow-x: auto;
+    white-space: nowrap;
+}
+
+#filtro-eventos .select-subtipo-evento + .select2-container .select2-selection__choice {
+    flex: 0 0 auto;
+    margin: 0;
+    border: 1px solid #ced4da;
+    border-radius: 4px;
+    background-color: #E8EDF2;
+    color: #14447C;
+    line-height: 22px;
+}
+
+#filtro-eventos .select-subtipo-evento + .select2-container .select2-search--inline {
+    flex: 1 1 28px;
+    min-width: 28px;
+    height: 24px;
+    margin: 0;
+    line-height: 24px;
+}
+
+#filtro-eventos .select-subtipo-evento + .select2-container .select2-selection__rendered:empty {
+    display: none;
+}
+
+/* O Select2 múltiplo usa um textarea para pesquisar, sem a altura de um textarea comum. */
+#filtro-eventos .select-subtipo-evento + .select2-container .select2-search__field {
+    display: block;
+    width: 100% !important;
+    box-sizing: border-box;
+    height: 24px !important;
+    min-height: 0 !important;
+    max-height: 24px !important;
+    overflow: hidden;
+    margin: 0;
+    padding: 0 4px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 24px;
+    color: #495057;
+    resize: none;
+}
+
+#filtro-eventos .select-subtipo-evento + .select2-container .select2-search__field::placeholder {
+    color: #6F6C90;
+}
+
+#filtro-eventos .select-subtipo-evento + .select2-container .select2-selection__clear {
+    position: absolute;
+    top: 50%;
+    right: 8px;
+    margin: 0;
+    transform: translateY(-50%);
+    color: #6c757d;
+}
+
+/* Ancora a lista abaixo do campo, sem cobrir as opções já selecionadas. */
+#filtro-eventos .subtipo-evento-controle {
+    position: relative;
+}
+
+#filtro-eventos .subtipo-evento-controle > .select2-container--open:not(.select2) {
+    top: calc(100% + 4px) !important;
+    left: 0 !important;
+}
+
+#filtro-eventos .subtipos-evento-dropdown {
+    border: 1px solid #ced4da;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.select2-container--default .subtipos-evento-dropdown .select2-results__option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: #495057;
+}
+
+.subtipos-evento-dropdown .select2-results__option--selectable::before {
+    content: '';
+    flex: 0 0 18px;
+    height: 18px;
+    border: 1px solid #6F6C90;
+    border-radius: 3px;
+    background-color: #fff;
+    text-align: center;
+    line-height: 16px;
+}
+
+.subtipos-evento-dropdown .select2-results__option--selected::before {
+    content: '\2713';
+    border-color: #14447C;
+    background-color: #14447C;
+    color: #fff;
+}
+
+.select2-container--default .subtipos-evento-dropdown .select2-results__option--selected {
+    background-color: #E8EDF2;
+    color: #14447C;
+}
+
+.select2-container--default .subtipos-evento-dropdown .select2-results__option--highlighted {
+    background-color: #14447C;
+    color: #fff;
+}
+
 #filtro-eventos #nav-tabContent .tab-pane form .form-buttons a,
 #filtro-eventos #nav-tabContent .tab-pane form .form-buttons button {
     border-radius: 8px;
